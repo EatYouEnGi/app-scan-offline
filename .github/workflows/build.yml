@@ -16,10 +16,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '21'
@@ -35,6 +35,8 @@ jobs:
           cp -r android /tmp/custom_android
           rm -rf android ios
           flutter create . --platforms=android,ios --org com.appscan.offline --project-name app_scan
+          # flutter create sinh tệp test mẫu (counter app) không liên quan -> xóa để không làm hỏng bước kiểm thử
+          rm -f test/widget_test.dart
           rm -f android/build.gradle.kts android/app/build.gradle.kts
           cp /tmp/custom_android/build.gradle android/build.gradle
           cp /tmp/custom_android/gradle.properties android/gradle.properties
@@ -49,7 +51,7 @@ jobs:
       - name: Run Acceptance & Benchmark Tests
         run: |
           sudo apt-get update && sudo apt-get install -y libsqlite3-dev
-          flutter test
+          flutter test test/scanner_acceptance_test.dart test/background_ocr_test.dart
 
       - name: Generate Release Keystore & key.properties (Signed APK)
         run: |
@@ -66,7 +68,7 @@ jobs:
         run: flutter build apk --release
 
       - name: Upload Signed Android APK Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: AppScan-Android-Signed-APK
           path: build/app/outputs/flutter-apk/app-release.apk
@@ -80,7 +82,7 @@ jobs:
     runs-on: macos-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Flutter Stable
         uses: subosito/flutter-action@v2
@@ -94,6 +96,8 @@ jobs:
           cp -r ios /tmp/custom_ios
           rm -rf android ios
           flutter create . --platforms=android,ios --org com.appscan.offline --project-name app_scan
+          # flutter create sinh tệp test mẫu (counter app) không liên quan -> xóa để không làm hỏng bước kiểm thử
+          rm -f test/widget_test.dart
           cp /tmp/custom_ios/Podfile ios/Podfile
           cp /tmp/custom_ios/Runner/Info.plist ios/Runner/Info.plist
           cp /tmp/custom_ios/Runner/AppDelegate.swift ios/Runner/AppDelegate.swift
@@ -125,7 +129,7 @@ jobs:
           ditto -c -k --sequesterRsrc --keepParent Payload AppScan-iOS-16Plus.ipa
 
       - name: Upload iOS IPA Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: AppScan-iOS-IPA
           path: build/ios/ipa_out/AppScan-iOS-16Plus.ipa
