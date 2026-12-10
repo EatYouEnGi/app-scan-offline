@@ -11,6 +11,14 @@ Mã nguồn hoàn chỉnh triển khai toàn bộ 4 giai đoạn trong [app scan
 
 ---
 
+## Có gì mới ở bản 2.0.0 – giao diện Nova
+
+- **Giao diện mới hoàn toàn (Nova)**: nền tối không gian, thẻ kính mờ, dải màu neon cyan → tím → hồng, thanh dock nổi với nút Quét AI phát sáng, hiệu ứng tia quét laser.
+- **Logo mới**: khung quét 4 góc gradient neon + chữ "D" + tia laser (nguồn SVG trong `assets/ScanD-V3/`, dựng lại bằng `python scripts/build_logo_v3.py`).
+- Màn Chi tiết tài liệu mới: 2 tab *Trang* / *Văn bản AI* (thống kê từ, tìm trong văn bản, sửa chữ OCR), bảng Xuất gọn: PDF / JPG / Văn bản.
+- Sửa lỗi logic: không còn tài liệu 0 trang khi ảnh lỗi; thư mục tự tạo được lưu lại; "Lưu máy" không còn báo thành công khi bấm Hủy; dọn các file PDF xuất cũ (tiết kiệm bộ nhớ); công cụ Gộp/Tách PDF thấy đủ tài liệu kể cả khi đang tìm kiếm; thống kê thư viện không về 0 khi lọc.
+- `test_ui/ui_preview_test.dart`: dựng ảnh chụp các màn hình để soát giao diện (`flutter test test_ui/ui_preview_test.dart --update-goldens`).
+
 ## Có gì mới ở bản 1.3.0 (mượt hơn)
 
 - **OCR chạy nền**: sau khi quét, trang hiện ra ngay; AI đọc chữ dần phía sau (có dải trạng thái "còn N trang"). Xuất PDF tự chờ OCR xong để giữ lớp chữ tìm kiếm được.

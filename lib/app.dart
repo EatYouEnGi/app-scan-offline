@@ -88,7 +88,7 @@ class _AppScanAppState extends State<AppScanApp> {
       ],
       theme: _lightTheme,
       darkTheme: _darkTheme,
-      themeMode: ThemeMode.light,
+      themeMode: ThemeMode.dark,
       home: _home,
     );
   }

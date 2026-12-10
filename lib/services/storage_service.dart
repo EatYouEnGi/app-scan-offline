@@ -57,7 +57,8 @@ class StorageService {
     await initialize();
     final src = File(sourcePath);
     if (!await src.exists()) {
-      throw const StorageException('Tệp ảnh nguồn không tồn tại hoặc đã bị xóa.');
+      throw const StorageException(
+          'Tệp ảnh nguồn không tồn tại hoặc đã bị xóa.');
     }
     final ext = p.extension(sourcePath).isNotEmpty
         ? p.extension(sourcePath).toLowerCase()
@@ -70,7 +71,8 @@ class StorageService {
       final len = await copied.length();
       if (len == 0) {
         await copied.delete();
-        throw const StorageException('Ảnh nguồn bị rỗng hoặc thiếu dung lượng lưu trữ.');
+        throw const StorageException(
+            'Ảnh nguồn bị rỗng hoặc thiếu dung lượng lưu trữ.');
       }
       return copied.path;
     } on FileSystemException catch (e) {
@@ -81,7 +83,8 @@ class StorageService {
   }
 
   /// Lưu dữ liệu byte ảnh gốc mới (ví dụ khi tách trang từ PDF nhập vào).
-  Future<String> saveOriginalBytes(Uint8List bytes, {String ext = '.png'}) async {
+  Future<String> saveOriginalBytes(Uint8List bytes,
+      {String ext = '.png'}) async {
     await initialize();
     if (bytes.isEmpty) {
       throw const StorageException('Dữ liệu ảnh trống.');
@@ -99,7 +102,8 @@ class StorageService {
     String ext = '.jpg',
   }) async {
     await initialize();
-    final fileName = 'proc_${pageId}_${DateTime.now().millisecondsSinceEpoch}$ext';
+    final fileName =
+        'proc_${pageId}_${DateTime.now().millisecondsSinceEpoch}$ext';
     final destPath = p.join(_processedDir.path, fileName);
     return _writeBytesAtomically(destPath, bytes);
   }
@@ -114,11 +118,11 @@ class StorageService {
 
   /// Lưu tệp PDF xuất ra theo cơ chế ghi tạm (`.tmp`) rồi đổi tên nguyên tử
   /// để tránh hỏng file nếu ứng dụng bị đóng đột ngột giữa lúc xuất.
-  Future<String> saveExportedPdf(String documentTitle, Uint8List pdfBytes) async {
+  Future<String> saveExportedPdf(
+      String documentTitle, Uint8List pdfBytes) async {
     await initialize();
-    final sanitized = documentTitle
-        .replaceAll(RegExp(r'[\\/:*?"<>|]'), '_')
-        .trim();
+    final sanitized =
+        documentTitle.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_').trim();
     final baseName = sanitized.isEmpty ? 'Tai_lieu_scan' : sanitized;
     final timestamp = DateTime.now().millisecondsSinceEpoch;
     final destPath = p.join(_exportsDir.path, '${baseName}_$timestamp.pdf');
@@ -168,6 +172,19 @@ class StorageService {
     }
   }
 
+  /// Xóa tệp PDF đã xuất trước đó (chỉ trong thư mục `exports/` của app).
+  Future<void> deleteExportedFileIfExists(String? path) async {
+    if (path == null || path.isEmpty) return;
+    await initialize();
+    if (!p.isWithin(_exportsDir.path, path)) return;
+    final file = File(path);
+    if (await file.exists()) {
+      try {
+        await file.delete();
+      } catch (_) {}
+    }
+  }
+
   /// Xóa toàn bộ tệp vật lý của một trang khi người dùng chủ động xóa trang/tài liệu.
   Future<void> deletePageFiles({
     required String originalPath,
@@ -182,4 +199,3 @@ class StorageService {
     }
   }
 }
-

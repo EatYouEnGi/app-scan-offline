@@ -177,8 +177,7 @@ class _PageEditorScreenState extends State<PageEditorScreen> {
   }
 
   Future<void> _openNoteDialog() async {
-    final defaultStamp =
-        _tr('★ ĐÃ ĐỐI CHIẾU AI ★', '★ AI VERIFIED COPY ★');
+    final defaultStamp = _tr('★ ĐÃ ĐỐI CHIẾU AI ★', '★ AI VERIFIED COPY ★');
     final controller = TextEditingController(text: defaultStamp);
     final presets = widget.appState.isVi
         ? [
@@ -306,8 +305,8 @@ class _PageEditorScreenState extends State<PageEditorScreen> {
                           ),
                           IconButton(
                             onPressed: () async {
-                              final updated = await widget.appState
-                                  .rerunPageAiOcr(_page);
+                              final updated =
+                                  await widget.appState.rerunPageAiOcr(_page);
                               if (!mounted) return;
                               setState(() => _page = updated);
                               setSheetState(() {
@@ -367,8 +366,7 @@ class _PageEditorScreenState extends State<PageEditorScreen> {
                                       ),
                                     ),
                             tooltip: _tr('Chia sẻ văn bản', 'Share text'),
-                            icon:
-                                const Icon(Icons.ios_share_rounded, size: 19),
+                            icon: const Icon(Icons.ios_share_rounded, size: 19),
                           ),
                         ],
                       ),
@@ -422,8 +420,8 @@ class _PageEditorScreenState extends State<PageEditorScreen> {
                           width: double.infinity,
                           child: FilledButton.icon(
                             onPressed: () async {
-                              final updated = await widget.appState
-                                  .updatePageOcrText(
+                              final updated =
+                                  await widget.appState.updatePageOcrText(
                                 page: _page,
                                 editedText: textCtrl.text,
                               );
@@ -433,7 +431,8 @@ class _PageEditorScreenState extends State<PageEditorScreen> {
                             },
                             icon: const Icon(Icons.save_outlined, size: 18),
                             label: Text(
-                              _tr('Lưu văn bản đã chỉnh sửa', 'Save edited text'),
+                              _tr('Lưu văn bản đã chỉnh sửa',
+                                  'Save edited text'),
                             ),
                           ),
                         ),
@@ -689,10 +688,9 @@ class _PageEditorScreenState extends State<PageEditorScreen> {
               label,
               style: TextStyle(
                 fontSize: 11.5,
-                fontWeight:
-                    isHighlighted ? FontWeight.w700 : FontWeight.w500,
+                fontWeight: isHighlighted ? FontWeight.w700 : FontWeight.w500,
                 color: isHighlighted
-                    ? const Color(0xFF9CF0FF)
+                    ? StitchTheme.neonCyan
                     : Colors.white.withValues(alpha: 0.85),
               ),
             ),
@@ -875,9 +873,8 @@ class _PageEditorScreenState extends State<PageEditorScreen> {
                     });
                   },
                   child: AnimatedScale(
-                    scale: isBeingDragged
-                        ? (_isHoveringTrash ? 0.82 : 1.06)
-                        : 1.0,
+                    scale:
+                        isBeingDragged ? (_isHoveringTrash ? 0.82 : 1.06) : 1.0,
                     duration: const Duration(milliseconds: 120),
                     child: AnimatedOpacity(
                       opacity: isBeingDragged && _isHoveringTrash ? 0.65 : 1.0,
@@ -973,7 +970,7 @@ class _PageEditorScreenState extends State<PageEditorScreen> {
                 color: const Color(0xFF00695C).withValues(alpha: 0.08),
                 border: Border.all(
                   color: isBeingDragged
-                      ? const Color(0xFF5FFBD6)
+                      ? StitchTheme.neonCyan
                       : const Color(0xFF00DAF3),
                   width: isBeingDragged ? 2.0 : 1.5,
                 ),
@@ -992,7 +989,8 @@ class _PageEditorScreenState extends State<PageEditorScreen> {
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Text(
-                  _tr('Chữ ký tay • Kéo để di chuyển', 'Signature • Drag to move'),
+                  _tr('Chữ ký tay • Kéo để di chuyển',
+                      'Signature • Drag to move'),
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 8.5,
@@ -1115,7 +1113,7 @@ class _PageEditorScreenState extends State<PageEditorScreen> {
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(
                         color: selected
-                            ? const Color(0xFF5FFBD6)
+                            ? StitchTheme.neonCyan
                             : Colors.white.withValues(alpha: 0.1),
                       ),
                     ),
@@ -1134,9 +1132,8 @@ class _PageEditorScreenState extends State<PageEditorScreen> {
                           _filterLabel(filter),
                           style: TextStyle(
                             fontSize: 12,
-                            fontWeight: selected
-                                ? FontWeight.w700
-                                : FontWeight.w500,
+                            fontWeight:
+                                selected ? FontWeight.w700 : FontWeight.w500,
                             color: selected ? Colors.white : Colors.white70,
                           ),
                         ),

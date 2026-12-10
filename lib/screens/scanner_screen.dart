@@ -183,9 +183,8 @@ class _ScannerScreenState extends State<ScannerScreen>
         final prev = _liveDetectedQuad;
         final isSteady = prev != null && prev.similarityTo(detected) >= 0.94;
         setState(() {
-          _liveDetectedQuad = prev != null
-              ? _smoothQuad(prev, detected, 0.45)
-              : detected;
+          _liveDetectedQuad =
+              prev != null ? _smoothQuad(prev, detected, 0.45) : detected;
           if (_waitingForNextDocument) {
             _stableFrameCount = 0;
           } else {
@@ -562,7 +561,8 @@ class _ScannerScreenState extends State<ScannerScreen>
       final len1 = math.sqrt(v1x * v1x + v1y * v1y);
       final len2 = math.sqrt(v2x * v2x + v2y * v2y);
       if (len1 < 1e-4 || len2 < 1e-4) return false;
-      final cosAngle = ((v1x * v2x + v1y * v2y) / (len1 * len2)).clamp(-1.0, 1.0);
+      final cosAngle =
+          ((v1x * v2x + v1y * v2y) / (len1 * len2)).clamp(-1.0, 1.0);
       final angleDeg = math.acos(cosAngle) * 180.0 / math.pi;
       if (angleDeg < 58.0 || angleDeg > 122.0) return false;
     }
@@ -619,10 +619,14 @@ class _ScannerScreenState extends State<ScannerScreen>
         final vLen = math.sqrt(vx * vx + vy * vy);
         int stepContrast = 0;
         if (vLen > 0.02) {
-          final inX = ((px + vx / vLen * 0.045) * (pW - 1)).round().clamp(1, pW - 2);
-          final inY = ((py + vy / vLen * 0.045) * (pH - 1)).round().clamp(1, pH - 2);
-          final outX = ((px - vx / vLen * 0.045) * (pW - 1)).round().clamp(1, pW - 2);
-          final outY = ((py - vy / vLen * 0.045) * (pH - 1)).round().clamp(1, pH - 2);
+          final inX =
+              ((px + vx / vLen * 0.045) * (pW - 1)).round().clamp(1, pW - 2);
+          final inY =
+              ((py + vy / vLen * 0.045) * (pH - 1)).round().clamp(1, pH - 2);
+          final outX =
+              ((px - vx / vLen * 0.045) * (pW - 1)).round().clamp(1, pW - 2);
+          final outY =
+              ((py - vy / vLen * 0.045) * (pH - 1)).round().clamp(1, pH - 2);
           final inLuma = surfaceLuma[inY * pW + inX];
           final outLuma = surfaceLuma[outY * pW + outX];
           insideLumaSum += inLuma;
@@ -910,7 +914,8 @@ class _ScannerScreenState extends State<ScannerScreen>
                         vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: StitchTheme.surfaceProBase.withValues(alpha: 0.82),
+                        color:
+                            StitchTheme.surfaceProBase.withValues(alpha: 0.82),
                         borderRadius: BorderRadius.circular(999),
                         border: Border.all(
                           color: hasDoc
@@ -1054,7 +1059,8 @@ class _ScannerScreenState extends State<ScannerScreen>
                     color: StitchTheme.surfaceProBase.withValues(alpha: 0.78),
                     borderRadius: BorderRadius.circular(999),
                     border: Border.all(
-                      color: StitchTheme.primaryDarkAccent.withValues(alpha: 0.45),
+                      color:
+                          StitchTheme.primaryDarkAccent.withValues(alpha: 0.45),
                     ),
                   ),
                   child: Row(

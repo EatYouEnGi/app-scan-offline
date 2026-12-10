@@ -39,8 +39,7 @@ class _CropQuadOverlayState extends State<CropQuadOverlay> {
         }
 
         final isValid = widget.quad.isValidQuad;
-        final lineColor =
-            isValid ? const Color(0xFF00DAF3) : Colors.redAccent;
+        final lineColor = isValid ? const Color(0xFF00DAF3) : Colors.redAccent;
         final activeCorner = widget.quad.corners[_activeCornerIndex];
 
         return Stack(
@@ -112,7 +111,8 @@ class _CropQuadOverlayState extends State<CropQuadOverlay> {
                         width: isSelected && _isDragging ? 30 : 26,
                         height: isSelected && _isDragging ? 30 : 26,
                         decoration: BoxDecoration(
-                          color: const Color(0xFF00695C).withValues(alpha: 0.88),
+                          color:
+                              const Color(0xFF00695C).withValues(alpha: 0.88),
                           shape: BoxShape.circle,
                           border: Border.all(color: Colors.white, width: 2.5),
                           boxShadow: [
@@ -151,8 +151,7 @@ class _CropQuadOverlayState extends State<CropQuadOverlay> {
     required double canvasHeight,
     required Color lineColor,
   }) {
-    final imgFile =
-        widget.imagePath != null ? File(widget.imagePath!) : null;
+    final imgFile = widget.imagePath != null ? File(widget.imagePath!) : null;
     final hasImage = imgFile != null && imgFile.existsSync();
     const double loupeSize = 86.0;
     const double zoom = 2.5;
@@ -188,7 +187,7 @@ class _CropQuadOverlayState extends State<CropQuadOverlay> {
                 fit: StackFit.expand,
                 children: [
                   if (hasImage)
-                     OverflowBox(
+                    OverflowBox(
                       alignment: Alignment.topLeft,
                       minWidth: canvasWidth * zoom,
                       maxWidth: canvasWidth * zoom,
@@ -302,8 +301,7 @@ class _QuadPainter extends CustomPainter {
       ..close();
 
     final fullPath = Path()..addRect(Offset.zero & size);
-    final maskPath =
-        Path.combine(PathOperation.difference, fullPath, quadPath);
+    final maskPath = Path.combine(PathOperation.difference, fullPath, quadPath);
 
     canvas.drawPath(
       maskPath,

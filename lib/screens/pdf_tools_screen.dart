@@ -6,6 +6,7 @@ import '../models/scan_models.dart';
 import '../state/app_state.dart';
 import '../theme/stitch_theme.dart';
 import 'document_detail_screen.dart';
+import '../widgets/nova.dart';
 
 /// Màn hình Công Cụ PDF & Khóa Sinh Trắc Học (Stitch Screen 7):
 /// - Thẻ Bảo Mật Sinh Trắc Học (Face ID / Vân tay, Lưu trữ cục bộ On-Device).
@@ -37,7 +38,7 @@ class _PdfToolsScreenState extends State<PdfToolsScreen> {
   @override
   void initState() {
     super.initState();
-    final docs = widget.appState.documents;
+    final docs = widget.appState.allDocuments;
     if (docs.length >= 2) {
       _selectedMergeDocIds.add(docs[0].id);
       _selectedMergeDocIds.add(docs[1].id);
@@ -75,9 +76,8 @@ class _PdfToolsScreenState extends State<PdfToolsScreen> {
 
       final importedDoc = await widget.appState.importExistingPdf(
         pdfPath: filePath,
-        customTitle: baseTitle.isEmpty
-            ? _tr('PDF Nhập', 'Imported PDF')
-            : baseTitle,
+        customTitle:
+            baseTitle.isEmpty ? _tr('PDF Nhập', 'Imported PDF') : baseTitle,
       );
 
       if (!mounted) return;
@@ -94,14 +94,15 @@ class _PdfToolsScreenState extends State<PdfToolsScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           backgroundColor: Colors.red.shade700,
-          content: Text('${_tr('Không thể nhập PDF', 'Cannot import PDF')}: $e'),
+          content:
+              Text('${_tr('Không thể nhập PDF', 'Cannot import PDF')}: $e'),
         ),
       );
     }
   }
 
   Future<void> _executeInlineMerge() async {
-    final allDocs = widget.appState.documents;
+    final allDocs = widget.appState.allDocuments;
     final chosenDocs =
         allDocs.where((d) => _selectedMergeDocIds.contains(d.id)).toList();
 
@@ -186,13 +187,11 @@ class _PdfToolsScreenState extends State<PdfToolsScreen> {
       return;
     }
 
-    final indexes =
-        _parsePageRange(_splitRangeCtrl.text, sourceDoc.pageCount);
+    final indexes = _parsePageRange(_splitRangeCtrl.text, sourceDoc.pageCount);
     final splitDoc = await widget.appState.splitDocument(
       sourceDocument: sourceDoc,
       selectedPageIndexes: indexes,
-      newTitle:
-          '${sourceDoc.title} (${_tr('Bản tách', 'Split')})',
+      newTitle: '${sourceDoc.title} (${_tr('Bản tách', 'Split')})',
     );
 
     if (!mounted) return;
@@ -207,7 +206,7 @@ class _PdfToolsScreenState extends State<PdfToolsScreen> {
   }
 
   Future<void> _showCompressExportDialog() async {
-    final docs = widget.appState.documents;
+    final docs = widget.appState.allDocuments;
     if (docs.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -305,7 +304,8 @@ class _PdfToolsScreenState extends State<PdfToolsScreen> {
                   onPressed: () => Navigator.of(ctx).pop(true),
                   icon: const Icon(Icons.compress),
                   label: Text(
-                    _tr('Tạo & Chia sẻ PDF nén', 'Export & Share Compressed PDF'),
+                    _tr('Tạo & Chia sẻ PDF nén',
+                        'Export & Share Compressed PDF'),
                   ),
                 ),
               ],
@@ -329,7 +329,7 @@ class _PdfToolsScreenState extends State<PdfToolsScreen> {
     return ListenableBuilder(
       listenable: widget.appState,
       builder: (context, _) {
-        final allDocs = widget.appState.documents;
+        final allDocs = widget.appState.allDocuments;
         final selectedMergeDocs =
             allDocs.where((d) => _selectedMergeDocIds.contains(d.id)).toList();
         final totalMergePages =
@@ -345,104 +345,119 @@ class _PdfToolsScreenState extends State<PdfToolsScreen> {
 
         return Scaffold(
           backgroundColor: StitchTheme.surface,
-          body: SafeArea(
-            child: Column(
+          body: NovaBackground(
+            showGrid: false,
+            child: Stack(
               children: [
-                _buildTopAppBar(),
-                Expanded(
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
+                SafeArea(
+                  child: Column(
                     children: [
-                      // 1. Biometric Security Hero Banner (Stitch Screen 7)
-                      _buildBiometricHeroBanner(),
-                      const SizedBox(height: 18),
+                      _buildTopAppBar(),
+                      Expanded(
+                        child: ListView(
+                          padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
+                          children: [
+                            // 1. Biometric Security Hero Banner (Stitch Screen 7)
+                            _buildBiometricHeroBanner(),
+                            const SizedBox(height: 18),
 
-                      // 2. Section Header
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            _tr('TIỆN ÍCH XỬ LÝ TỆP PDF', 'OFFLINE PDF UTILITIES'),
-                            style: const TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.8,
-                              color: StitchTheme.textSubtle,
-                            ),
-                          ),
-                          Text(
-                            _tr('4 công cụ sẵn sàng', '4 tools ready'),
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: StitchTheme.primary.withValues(alpha: 0.85),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-
-                      // 3. Card 1: Nhập tệp PDF có sẵn từ thiết bị
-                      _buildImportPdfCard(),
-                      const SizedBox(height: 14),
-
-                      // 4. Card 2: Gộp nhiều tài liệu (Merge PDF)
-                      _buildMergePdfCard(
-                        allDocs: allDocs,
-                        selectedCount: selectedMergeDocs.length,
-                        totalMergePages: totalMergePages,
-                      ),
-                      const SizedBox(height: 14),
-
-                      // 5. Card 3: Tách trang tài liệu (Split PDF)
-                      _buildSplitPdfCard(
-                        allDocs: allDocs,
-                        splitSourceDoc: splitSourceDoc,
-                      ),
-                      const SizedBox(height: 14),
-
-                      // 6. Card 4: Nén dung lượng & Khổ giấy PDF
-                      _buildCompressPdfCard(),
-
-                      const SizedBox(height: 18),
-                      // 7. Bottom Trust Badge
-                      Center(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 7,
-                          ),
-                          decoration: BoxDecoration(
-                            color: StitchTheme.surfaceContainerLow,
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(color: StitchTheme.borderLight),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.offline_bolt_rounded,
-                                size: 15,
-                                color: StitchTheme.primaryContainer,
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                _tr(
-                                  '100% Offline Engine • Không tải tài liệu lên đám mây',
-                                  '100% Offline Engine • Zero Cloud Uploads',
+                            // 2. Section Header
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  _tr('TIỆN ÍCH XỬ LÝ TỆP PDF',
+                                      'OFFLINE PDF UTILITIES'),
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.8,
+                                    color: StitchTheme.textSubtle,
+                                  ),
                                 ),
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: StitchTheme.textSubtle,
+                                Text(
+                                  _tr('4 công cụ sẵn sàng', '4 tools ready'),
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: StitchTheme.primary
+                                        .withValues(alpha: 0.85),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+
+                            // 3. Card 1: Nhập tệp PDF có sẵn từ thiết bị
+                            _buildImportPdfCard(),
+                            const SizedBox(height: 14),
+
+                            // 4. Card 2: Gộp nhiều tài liệu (Merge PDF)
+                            _buildMergePdfCard(
+                              allDocs: allDocs,
+                              selectedCount: selectedMergeDocs.length,
+                              totalMergePages: totalMergePages,
+                            ),
+                            const SizedBox(height: 14),
+
+                            // 5. Card 3: Tách trang tài liệu (Split PDF)
+                            _buildSplitPdfCard(
+                              allDocs: allDocs,
+                              splitSourceDoc: splitSourceDoc,
+                            ),
+                            const SizedBox(height: 14),
+
+                            // 6. Card 4: Nén dung lượng & Khổ giấy PDF
+                            _buildCompressPdfCard(),
+
+                            const SizedBox(height: 18),
+                            // 7. Bottom Trust Badge
+                            Center(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 7,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: StitchTheme.surfaceContainerLow,
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(
+                                      color: StitchTheme.borderLight),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      Icons.offline_bolt_rounded,
+                                      size: 15,
+                                      color: StitchTheme.primaryContainer,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      _tr(
+                                        '100% Offline Engine • Không tải tài liệu lên đám mây',
+                                        '100% Offline Engine • Zero Cloud Uploads',
+                                      ),
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                        color: StitchTheme.textSubtle,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
+                ),
+                NovaBusyOverlay(
+                  visible: widget.appState.isLoading,
+                  message: widget.appState.busyMessage ??
+                      _tr('Đang xử lý...', 'Processing...'),
                 ),
               ],
             ),
@@ -456,7 +471,7 @@ class _PdfToolsScreenState extends State<PdfToolsScreen> {
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
       decoration: const BoxDecoration(
-        color: StitchTheme.surface,
+        color: Colors.transparent,
         border: Border(
           bottom: BorderSide(color: StitchTheme.borderLight),
         ),
@@ -548,7 +563,7 @@ class _PdfToolsScreenState extends State<PdfToolsScreen> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFFE0F2F1), Colors.white],
+          colors: [Color(0xFF1E1B4F), StitchTheme.panel],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -558,7 +573,7 @@ class _PdfToolsScreenState extends State<PdfToolsScreen> {
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF191C1F).withValues(alpha: 0.04),
+            color: Colors.black.withValues(alpha: 0.25),
             blurRadius: 14,
             offset: const Offset(0, 4),
           ),
@@ -597,7 +612,7 @@ class _PdfToolsScreenState extends State<PdfToolsScreen> {
                             ? StitchTheme.statusSuccess
                             : StitchTheme.statusWarning,
                         shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 2),
+                        border: Border.all(color: StitchTheme.panel, width: 2),
                       ),
                     ),
                   ),
@@ -612,7 +627,8 @@ class _PdfToolsScreenState extends State<PdfToolsScreen> {
                       children: [
                         Flexible(
                           child: Text(
-                            _tr('Kho Tài Liệu An Toàn', 'Biometric Document Vault'),
+                            _tr('Kho Tài Liệu An Toàn',
+                                'Biometric Document Vault'),
                             style: const TextStyle(
                               fontSize: 14.5,
                               fontWeight: FontWeight.w700,
@@ -628,8 +644,8 @@ class _PdfToolsScreenState extends State<PdfToolsScreen> {
                           ),
                           decoration: BoxDecoration(
                             color: enabled
-                                ? const Color(0xFFD1FAE5)
-                                : const Color(0xFFFEF3C7),
+                                ? StitchTheme.neonLime.withValues(alpha: 0.15)
+                                : StitchTheme.neonAmber.withValues(alpha: 0.15),
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Text(
@@ -640,8 +656,8 @@ class _PdfToolsScreenState extends State<PdfToolsScreen> {
                               fontSize: 9.5,
                               fontWeight: FontWeight.w700,
                               color: enabled
-                                  ? const Color(0xFF047857)
-                                  : const Color(0xFFB45309),
+                                  ? StitchTheme.neonLime
+                                  : StitchTheme.neonAmber,
                             ),
                           ),
                         ),
@@ -673,7 +689,7 @@ class _PdfToolsScreenState extends State<PdfToolsScreen> {
             ],
           ),
           const SizedBox(height: 12),
-          const Divider(height: 1, color: Color(0xFFD1E7E5)),
+          const Divider(height: 1, color: StitchTheme.stroke),
           const SizedBox(height: 10),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -697,10 +713,9 @@ class _PdfToolsScreenState extends State<PdfToolsScreen> {
                 ],
               ),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.8),
+                  color: StitchTheme.panelHi,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Row(
@@ -734,12 +749,12 @@ class _PdfToolsScreenState extends State<PdfToolsScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: StitchTheme.borderLight),
+        color: StitchTheme.panel.withValues(alpha: 0.88),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: StitchTheme.stroke),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF191C1F).withValues(alpha: 0.04),
+            color: Colors.black.withValues(alpha: 0.25),
             blurRadius: 12,
             offset: const Offset(0, 3),
           ),
@@ -800,8 +815,7 @@ class _PdfToolsScreenState extends State<PdfToolsScreen> {
             onTap: _importPdfFile,
             borderRadius: BorderRadius.circular(12),
             child: Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
                 color: StitchTheme.surfaceContainerLow,
                 borderRadius: BorderRadius.circular(12),
@@ -865,12 +879,12 @@ class _PdfToolsScreenState extends State<PdfToolsScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: StitchTheme.borderLight),
+        color: StitchTheme.panel.withValues(alpha: 0.88),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: StitchTheme.stroke),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF191C1F).withValues(alpha: 0.04),
+            color: Colors.black.withValues(alpha: 0.25),
             blurRadius: 12,
             offset: const Offset(0, 3),
           ),
@@ -931,8 +945,7 @@ class _PdfToolsScreenState extends State<PdfToolsScreen> {
                       if (_selectedMergeDocIds.length == allDocs.length) {
                         _selectedMergeDocIds.clear();
                       } else {
-                        _selectedMergeDocIds
-                            .addAll(allDocs.map((e) => e.id));
+                        _selectedMergeDocIds.addAll(allDocs.map((e) => e.id));
                       }
                     });
                   },
@@ -964,7 +977,7 @@ class _PdfToolsScreenState extends State<PdfToolsScreen> {
               ),
             )
           else
-            ...allDocs.take(4).map((doc) {
+            ...allDocs.map((doc) {
               final checked = _selectedMergeDocIds.contains(doc.id);
               return GestureDetector(
                 onTap: () {
@@ -1079,12 +1092,12 @@ class _PdfToolsScreenState extends State<PdfToolsScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: StitchTheme.borderLight),
+        color: StitchTheme.panel.withValues(alpha: 0.88),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: StitchTheme.stroke),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF191C1F).withValues(alpha: 0.04),
+            color: Colors.black.withValues(alpha: 0.25),
             blurRadius: 12,
             offset: const Offset(0, 3),
           ),
@@ -1265,12 +1278,12 @@ class _PdfToolsScreenState extends State<PdfToolsScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: StitchTheme.borderLight),
+        color: StitchTheme.panel.withValues(alpha: 0.88),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: StitchTheme.stroke),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF191C1F).withValues(alpha: 0.04),
+            color: Colors.black.withValues(alpha: 0.25),
             blurRadius: 12,
             offset: const Offset(0, 3),
           ),
@@ -1341,7 +1354,8 @@ class _PdfToolsScreenState extends State<PdfToolsScreen> {
               ),
               icon: const Icon(Icons.compress_rounded, size: 18),
               label: Text(
-                _tr('Nén PDF & Chọn khổ giấy', 'Compress PDF & Select Paper Size'),
+                _tr('Nén PDF & Chọn khổ giấy',
+                    'Compress PDF & Select Paper Size'),
                 style: const TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w700,

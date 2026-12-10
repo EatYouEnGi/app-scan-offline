@@ -42,7 +42,8 @@ class OcrService {
 
     // 1. Gọi động cơ AI Native trên thiết bị (Tesseract LSTM `vie` trên Android / Apple Vision `vi-VT` trên iOS).
     try {
-      final nativeMap = await _nativeOcrChannel.invokeMapMethod<String, dynamic>(
+      final nativeMap =
+          await _nativeOcrChannel.invokeMapMethod<String, dynamic>(
         'recognizeVietnameseOcr',
         {
           'imagePath': imagePath,

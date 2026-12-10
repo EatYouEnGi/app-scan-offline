@@ -80,7 +80,8 @@ class BenchmarkService {
         hasShadow: i % 6 == 5,
       );
 
-      final detected = VisionService.detectDocumentCornersFromBytes(syntheticBytes);
+      final detected =
+          VisionService.detectDocumentCornersFromBytes(syntheticBytes);
       final similarity = detected.similarityTo(gtQuad);
       final passed = similarity >= 0.88 && detected.isValidQuad;
 
@@ -145,13 +146,13 @@ class BenchmarkService {
     for (int y = 0; y < height; y++) {
       for (int x = 0; x < width; x++) {
         if (_pointInQuad(x.toDouble(), y.toDouble(), poly)) {
-          final shadowPenalty = hasShadow && (x + y > (width + height) * 0.65)
-              ? 28
-              : 0;
+          final shadowPenalty =
+              hasShadow && (x + y > (width + height) * 0.65) ? 28 : 0;
           final paperVal = (242 - shadowPenalty).clamp(180, 250);
           // Vẽ các dòng văn bản giả lập bên trong trang giấy.
-          final isTextLine =
-              (y % 18 == 0 || y % 18 == 1) && x > width * 0.22 && x < width * 0.78;
+          final isTextLine = (y % 18 == 0 || y % 18 == 1) &&
+              x > width * 0.22 &&
+              x < width * 0.78;
           final pixel = isTextLine ? 35 : paperVal;
           canvas.setPixelRgb(x, y, pixel, pixel, pixel);
         } else {
@@ -178,4 +179,3 @@ class BenchmarkService {
     return true;
   }
 }
-

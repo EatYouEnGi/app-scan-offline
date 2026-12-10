@@ -81,10 +81,10 @@ void main() {
       final sub = appState.documentChanges.listen(changes.add);
       addTearDown(sub.cancel);
 
-      final doc = await appState.createDocumentFromImages(
+      final doc = (await appState.createDocumentFromImages(
         sourceImagePaths: sources,
         alreadyCroppedByAi: true,
-      );
+      ))!;
 
       expect(doc.pages.length, 4);
       expect(
@@ -139,5 +139,56 @@ void main() {
 
     await appState.setSearchQuery('');
     expect(appState.searchQuery, isEmpty);
+  });
+
+  test('Không ảnh nào xử lý được: không để lại tài liệu 0 trang', () async {
+    final tempDir = await Directory.systemTemp.createTemp('app_scan_empty_');
+    addTearDown(() async {
+      if (await tempDir.exists()) {
+        await tempDir.delete(recursive: true);
+      }
+    });
+    final storage = StorageService();
+    await storage.initialize(overrideBaseDir: tempDir);
+    final db = DatabaseService();
+    await db.initializeWithDatabase(
+      await databaseFactoryFfi.openDatabase(inMemoryDatabasePath),
+    );
+    final appState = AppState(
+      databaseService: db,
+      storageService: storage,
+      ocrService: _FakeOcrService(),
+    );
+
+    final doc = await appState.createDocumentFromImages(
+      sourceImagePaths: ['${tempDir.path}/khong_ton_tai.jpg'],
+      alreadyCroppedByAi: true,
+    );
+    expect(doc, isNull);
+    final all = await db.loadAllDocuments(includeDrafts: true);
+    expect(all.where((d) => d.pages.isEmpty), isEmpty);
+    expect(appState.lastError, isNotNull);
+  });
+
+  test('Xuất PDF lần mới dọn tệp PDF cũ, xóa tài liệu dọn tệp xuất', () async {
+    final tempDir = await Directory.systemTemp.createTemp('app_scan_exp_');
+    addTearDown(() async {
+      if (await tempDir.exists()) {
+        await tempDir.delete(recursive: true);
+      }
+    });
+    final storage = StorageService();
+    await storage.initialize(overrideBaseDir: tempDir);
+
+    final first = await storage.saveExportedPdf('Doc', Uint8List.fromList([1, 2, 3]));
+    expect(await File(first).exists(), isTrue);
+    await storage.deleteExportedFileIfExists(first);
+    expect(await File(first).exists(), isFalse);
+
+    // Không bao giờ xóa tệp nằm ngoài thư mục exports.
+    final outside = File('${tempDir.path}/user_file.pdf');
+    await outside.writeAsBytes([1]);
+    await storage.deleteExportedFileIfExists(outside.path);
+    expect(await outside.exists(), isTrue);
   });
 }

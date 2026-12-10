@@ -174,8 +174,10 @@ class CropQuad {
 
   factory CropQuad.fromJson(Map<String, dynamic> json) {
     return CropQuad(
-      topLeft: NormalizedPoint.fromJson(json['topLeft'] as Map<String, dynamic>),
-      topRight: NormalizedPoint.fromJson(json['topRight'] as Map<String, dynamic>),
+      topLeft:
+          NormalizedPoint.fromJson(json['topLeft'] as Map<String, dynamic>),
+      topRight:
+          NormalizedPoint.fromJson(json['topRight'] as Map<String, dynamic>),
       bottomRight:
           NormalizedPoint.fromJson(json['bottomRight'] as Map<String, dynamic>),
       bottomLeft:
@@ -357,11 +359,13 @@ enum AnnotationKind {
 class PageAnnotation {
   final String id;
   final AnnotationKind kind;
+
   /// Tọa độ chuẩn hóa [0.0, 1.0] của tâm hoặc góc trên-trái trên trang.
   final double x;
   final double y;
   final double width;
   final double height;
+
   /// Đường dẫn ảnh PNG trong suốt (đối với chữ ký) hoặc nội dung chữ (đối với ghi chú/con dấu).
   final String? imagePath;
   final String? text;
@@ -667,4 +671,3 @@ class ScanDocument {
     );
   }
 }
-

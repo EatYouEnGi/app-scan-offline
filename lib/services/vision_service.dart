@@ -214,10 +214,7 @@ class VisionService {
     int frameEdgeTouches = 0;
     if (tl != null && tr != null && br != null && bl != null) {
       for (final pt in [tl, tr, br, bl]) {
-        if (pt.x <= 0.035 ||
-            pt.x >= 0.965 ||
-            pt.y <= 0.035 ||
-            pt.y >= 0.965) {
+        if (pt.x <= 0.035 || pt.x >= 0.965 || pt.y <= 0.035 || pt.y >= 0.965) {
           frameEdgeTouches++;
         }
       }
@@ -367,13 +364,13 @@ class VisionService {
         final gxL = (smoothL[idx + 1] - smoothL[idx - 1]).abs();
         final gyL = (smoothL[idx + analysisW] - smoothL[idx - analysisW]).abs();
         final gxC = (smoothR[idx + 1] -
-                    smoothB[idx + 1] -
-                    (smoothR[idx - 1] - smoothB[idx - 1]))
-                .abs();
+                smoothB[idx + 1] -
+                (smoothR[idx - 1] - smoothB[idx - 1]))
+            .abs();
         final gyC = (smoothR[idx + analysisW] -
-                    smoothB[idx + analysisW] -
-                    (smoothR[idx - analysisW] - smoothB[idx - analysisW]))
-                .abs();
+                smoothB[idx + analysisW] -
+                (smoothR[idx - analysisW] - smoothB[idx - analysisW]))
+            .abs();
         edgeGrad[idx] = math.min(255, gxL + gyL + ((gxC + gyC) >> 1));
       }
     }
@@ -403,10 +400,7 @@ class VisionService {
       final cy = curr ~/ analysisW;
       final cx = curr - cy * analysisW;
 
-      if (cx <= 2 ||
-          cx >= analysisW - 3 ||
-          cy <= 2 ||
-          cy >= analysisH - 3) {
+      if (cx <= 2 || cx >= analysisW - 3 || cy <= 2 || cy >= analysisH - 3) {
         continue;
       }
 
@@ -581,8 +575,7 @@ class VisionService {
     final p1 = math.Point<double>(quad.topRight.x * w, quad.topRight.y * h);
     final p2 =
         math.Point<double>(quad.bottomRight.x * w, quad.bottomRight.y * h);
-    final p3 =
-        math.Point<double>(quad.bottomLeft.x * w, quad.bottomLeft.y * h);
+    final p3 = math.Point<double>(quad.bottomLeft.x * w, quad.bottomLeft.y * h);
 
     final widthTop = p0.distanceTo(p1);
     final widthBottom = p3.distanceTo(p2);
@@ -775,7 +768,8 @@ class VisionService {
           }
         }
         samples.sort((a, b) => a.l.compareTo(b.l));
-        final pickIdx = ((samples.length - 1) * 0.88).round().clamp(0, samples.length - 1);
+        final pickIdx =
+            ((samples.length - 1) * 0.88).round().clamp(0, samples.length - 1);
         final picked = samples[pickIdx];
         final gIdx = gy * gridX + gx;
         bgR[gIdx] = math.max(95.0, picked.r.toDouble());
@@ -815,13 +809,15 @@ class VisionService {
     // Bước 2: Chuẩn hóa nền + Chroma-Aware Tone Curve
     final toned = img.Image(width: w, height: h);
     for (int y = 0; y < h; y++) {
-      final fy = ((y + 0.5) * gridY / h - 0.5).clamp(0.0, (gridY - 1).toDouble());
+      final fy =
+          ((y + 0.5) * gridY / h - 0.5).clamp(0.0, (gridY - 1).toDouble());
       final gy0 = fy.floor();
       final gy1 = math.min(gridY - 1, gy0 + 1);
       final ty = fy - gy0;
 
       for (int x = 0; x < w; x++) {
-        final fx = ((x + 0.5) * gridX / w - 0.5).clamp(0.0, (gridX - 1).toDouble());
+        final fx =
+            ((x + 0.5) * gridX / w - 0.5).clamp(0.0, (gridX - 1).toDouble());
         final gx0 = fx.floor();
         final gx1 = math.min(gridX - 1, gx0 + 1);
         final tx = fx - gx0;
@@ -831,12 +827,15 @@ class VisionService {
         final i01 = gy1 * gridX + gx0;
         final i11 = gy1 * gridX + gx1;
 
-        final localBgR = (smoothBgR[i00] * (1 - tx) + smoothBgR[i10] * tx) * (1 - ty) +
-            (smoothBgR[i01] * (1 - tx) + smoothBgR[i11] * tx) * ty;
-        final localBgG = (smoothBgG[i00] * (1 - tx) + smoothBgG[i10] * tx) * (1 - ty) +
-            (smoothBgG[i01] * (1 - tx) + smoothBgG[i11] * tx) * ty;
-        final localBgB = (smoothBgB[i00] * (1 - tx) + smoothBgB[i10] * tx) * (1 - ty) +
-            (smoothBgB[i01] * (1 - tx) + smoothBgB[i11] * tx) * ty;
+        final localBgR =
+            (smoothBgR[i00] * (1 - tx) + smoothBgR[i10] * tx) * (1 - ty) +
+                (smoothBgR[i01] * (1 - tx) + smoothBgR[i11] * tx) * ty;
+        final localBgG =
+            (smoothBgG[i00] * (1 - tx) + smoothBgG[i10] * tx) * (1 - ty) +
+                (smoothBgG[i01] * (1 - tx) + smoothBgG[i11] * tx) * ty;
+        final localBgB =
+            (smoothBgB[i00] * (1 - tx) + smoothBgB[i10] * tx) * (1 - ty) +
+                (smoothBgB[i01] * (1 - tx) + smoothBgB[i11] * tx) * ty;
 
         final p = src.getPixel(x, y);
         final r0 = p.r.toDouble();
@@ -939,9 +938,10 @@ class VisionService {
       int rowSum = 0;
       for (int x = 0; x < w; x++) {
         final p = src.getPixel(x, y);
-        final v = ((p.r.toInt() * 77 + p.g.toInt() * 150 + p.b.toInt() * 29) >> 8)
-            .clamp(0, 255)
-            .toInt();
+        final v =
+            ((p.r.toInt() * 77 + p.g.toInt() * 150 + p.b.toInt() * 29) >> 8)
+                .clamp(0, 255)
+                .toInt();
         luma[y * w + x] = v;
         rowSum += v;
         integral[(y + 1) * (w + 1) + (x + 1)] =
@@ -974,4 +974,3 @@ class VisionService {
     return out;
   }
 }
-

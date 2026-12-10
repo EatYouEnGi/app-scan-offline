@@ -1,140 +1,298 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
-/// Hệ thống màu sắc & kiểu dáng chuẩn từ bản thiết kế Google Stitch
-/// (`stitch_ai_document_scanner_app/ai_document_scanner_vietnamese_ocr/DESIGN.md`).
+/// ScanD "Nova" design system – giao diện tương lai nền tối không gian,
+/// kính mờ (glass) và viền neon cyan → tím → hồng.
+///
+/// Tên lớp `StitchTheme` được giữ lại để mọi màn hình cũ tự chuyển sang bảng màu mới.
 class StitchTheme {
   StitchTheme._();
 
-  // Light Mode Surfaces & Backgrounds
-  static const Color surface = Color(0xFFF8F9FD);
-  static const Color surfaceLight = Color(0xFFF8FAFB);
-  static const Color surfaceWhite = Color(0xFFFFFFFF);
-  static const Color surfaceContainerLow = Color(0xFFF2F3F8);
-  static const Color surfaceContainer = Color(0xFFECEEF2);
-  static const Color surfaceContainerHigh = Color(0xFFE7E8EC);
-  static const Color surfaceContainerHighest = Color(0xFFE1E2E7);
-  static const Color surfaceNeutralPill = Color(0xFFF1F5F9);
+  // ---------------------------------------------------------------------------
+  // NOVA CORE PALETTE
+  // ---------------------------------------------------------------------------
+  static const Color void0 = Color(0xFF04050C); // nền sâu nhất
+  static const Color void1 = Color(0xFF070A1A); // nền app
+  static const Color panel = Color(0xFF0F1428); // thẻ
+  static const Color panelHi = Color(0xFF161D38); // thẻ nổi / nút
+  static const Color panelTop = Color(0xFF1D2547);
+  static const Color stroke = Color(0x1AFFFFFF); // viền 10%
+  static const Color strokeHi = Color(0x2EFFFFFF); // viền 18%
 
-  // Studio Pro Dark Surfaces (Camera & Page Editor)
-  static const Color surfaceProBase = Color(0xFF101316);
-  static const Color surfaceProEditor = Color(0xFF14171A);
-  static const Color surfaceProElevated = Color(0xFF1C2126);
-  static const Color surfaceDarkControls = Color(0xFF0F1215);
+  static const Color neonCyan = Color(0xFF2EE6F6);
+  static const Color neonViolet = Color(0xFF7C5CFF);
+  static const Color neonMagenta = Color(0xFFFF4FD8);
+  static const Color neonLime = Color(0xFF5CFFB0);
+  static const Color neonAmber = Color(0xFFFFC857);
+  static const Color neonRed = Color(0xFFFF5A7A);
 
-  // Brand Primary & AI Accents
-  static const Color primary = Color(0xFF004F45);
-  static const Color primaryContainer = Color(0xFF00695C);
-  static const Color primaryContainerLight = Color(0xFFE0F2F1);
-  static const Color primaryContainerDark = Color(0xFF004D40);
-  static const Color primaryDarkAccent = Color(0xFF26A69A);
-  static const Color primaryFixed = Color(0xFFA0F2E1);
-  static const Color primaryFixedDim = Color(0xFF84D5C5);
+  static const Color ink = Color(0xFFF1F4FF); // chữ chính
+  static const Color inkMuted = Color(0xFFA3ADCF); // chữ phụ
+  static const Color inkDim = Color(0xFF6B759A); // chữ mờ
 
-  // Secondary / Dynamic AI Mesh Cyan
-  static const Color secondary = Color(0xFF006875);
-  static const Color secondaryContainer = Color(0xFF00E3FD);
-  static const Color secondaryFixed = Color(0xFF9CF0FF);
-  static const Color secondaryFixedDim = Color(0xFF00DAF3);
+  static const LinearGradient aurora = LinearGradient(
+    colors: [neonCyan, neonViolet, neonMagenta],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+  static const LinearGradient auroraSoft = LinearGradient(
+    colors: [Color(0xFF22D3EE), Color(0xFF6A4DFF)],
+    begin: Alignment.centerLeft,
+    end: Alignment.centerRight,
+  );
+  static const LinearGradient glass = LinearGradient(
+    colors: [Color(0x14FFFFFF), Color(0x05FFFFFF)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
 
-  // Tertiary / Shutter Intelligence Mint
-  static const Color tertiary = Color(0xFF004F40);
-  static const Color tertiaryContainer = Color(0xFF006956);
-  static const Color tertiaryFixed = Color(0xFF5FFBD6);
-  static const Color tertiaryFixedDim = Color(0xFF38DEBB);
+  // ---------------------------------------------------------------------------
+  // LEGACY TOKENS (ánh xạ sang Nova để các màn hình cũ đồng bộ giao diện)
+  // ---------------------------------------------------------------------------
+  static const Color surface = void1;
+  static const Color surfaceLight = panel;
+  static const Color surfaceWhite = panel;
+  static const Color surfaceContainerLow = Color(0xFF131A33);
+  static const Color surfaceContainer = Color(0xFF18203D);
+  static const Color surfaceContainerHigh = Color(0xFF1D2547);
+  static const Color surfaceContainerHighest = Color(0xFF232C52);
+  static const Color surfaceNeutralPill = Color(0xFF18203D);
 
-  // Text & Borders
-  static const Color onSurface = Color(0xFF191C1F);
-  static const Color onSurfaceVariant = Color(0xFF3E4946);
-  static const Color textMain = Color(0xFF191C1F);
-  static const Color textSubtle = Color(0xFF3E4946);
-  static const Color textDarkMuted = Color(0xFF9CA3AF);
-  static const Color outline = Color(0xFF6E7976);
-  static const Color outlineVariant = Color(0xFFBEC9C5);
-  static const Color borderLight = Color(0xFFE2E8F0);
-  static const Color borderDark = Color(0xFF2D3748);
+  static const Color surfaceProBase = void0;
+  static const Color surfaceProEditor = void1;
+  static const Color surfaceProElevated = panelHi;
+  static const Color surfaceDarkControls = Color(0xFF060816);
 
-  // Semantic Status Colors
-  static const Color statusSuccess = Color(0xFF10B981);
-  static const Color statusWarning = Color(0xFFF59E0B);
-  static const Color surfaceWarningLight = Color(0xFFFFFBEB);
-  static const Color statusDangerStamp = Color(0xFFEF4444);
-  static const Color error = Color(0xFFBA1A1A);
-  static const Color errorContainer = Color(0xFFFFDAD6);
+  static const Color primary = Color(0xFF9C88FF);
+  static const Color primaryContainer = Color(0xFF6A4DFF);
+  static const Color primaryContainerLight = Color(0xFF221D4F);
+  static const Color primaryContainerDark = Color(0xFF2A2170);
+  static const Color primaryDarkAccent = Color(0xFF6A4DFF);
+  static const Color primaryFixed = Color(0xFFCFC5FF);
+  static const Color primaryFixedDim = Color(0xFFAE9EFF);
 
-  static ThemeData buildLightTheme() {
-    const colorScheme = ColorScheme.light(
-      primary: primary,
-      onPrimary: Colors.white,
-      primaryContainer: primaryContainer,
-      onPrimaryContainer: Color(0xFF94E5D5),
-      secondary: secondary,
-      onSecondary: Colors.white,
-      secondaryContainer: secondaryContainer,
-      onSecondaryContainer: Color(0xFF00616D),
-      tertiary: tertiary,
-      onTertiary: Colors.white,
-      tertiaryContainer: tertiaryContainer,
-      error: error,
-      onError: Colors.white,
-      errorContainer: errorContainer,
-      surface: surface,
-      onSurface: onSurface,
-      onSurfaceVariant: onSurfaceVariant,
-      outline: outline,
-      outlineVariant: outlineVariant,
-    );
+  static const Color secondary = Color(0xFF22D3EE);
+  static const Color secondaryContainer = neonCyan;
+  static const Color secondaryFixed = Color(0xFFA5F3FC);
+  static const Color secondaryFixedDim = Color(0xFF67E8F9);
 
-    return ThemeData(
-      useMaterial3: true,
-      fontFamily: 'BeVietnamPro',
-      colorScheme: colorScheme,
-      scaffoldBackgroundColor: surface,
-      appBarTheme: const AppBarTheme(
-        backgroundColor: surface,
-        foregroundColor: onSurface,
-        elevation: 0,
-        scrolledUnderElevation: 0.5,
-        centerTitle: false,
-      ),
-      cardTheme: CardThemeData(
-        color: surfaceWhite,
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: const BorderSide(color: borderLight, width: 1),
-        ),
-      ),
-      visualDensity: VisualDensity.standard,
-    );
-  }
+  static const Color tertiary = Color(0xFF34D399);
+  static const Color tertiaryContainer = Color(0xFF0E7A5A);
+  static const Color tertiaryFixed = Color(0xFF6EE7B7);
+  static const Color tertiaryFixedDim = Color(0xFF34D399);
+
+  static const Color onSurface = ink;
+  static const Color onSurfaceVariant = inkMuted;
+  static const Color textMain = ink;
+  static const Color textSubtle = inkMuted;
+  static const Color textDarkMuted = inkDim;
+  static const Color outline = inkDim;
+  static const Color outlineVariant = Color(0xFF39436A);
+  static const Color borderLight = Color(0xFF232C4A);
+  static const Color borderDark = Color(0xFF2A3355);
+
+  static const Color statusSuccess = neonLime;
+  static const Color statusWarning = neonAmber;
+  static const Color surfaceWarningLight = Color(0xFF2A2312);
+  static const Color statusDangerStamp = neonRed;
+  static const Color error = neonRed;
+  static const Color errorContainer = Color(0xFF3A1222);
+
+  static const SystemUiOverlayStyle overlayStyle = SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: Brightness.light,
+    statusBarBrightness: Brightness.dark,
+    systemNavigationBarColor: void1,
+    systemNavigationBarIconBrightness: Brightness.light,
+  );
+
+  static ThemeData buildLightTheme() => buildDarkTheme();
 
   static ThemeData buildDarkTheme() {
     const colorScheme = ColorScheme.dark(
-      primary: primaryDarkAccent,
+      primary: primary,
       onPrimary: Colors.white,
-      primaryContainer: primaryContainerDark,
-      onPrimaryContainer: primaryFixed,
-      secondary: secondaryFixedDim,
-      onSecondary: Color(0xFF001F24),
-      secondaryContainer: secondary,
-      tertiary: tertiaryFixed,
-      error: statusDangerStamp,
-      surface: surfaceProEditor,
-      onSurface: Colors.white,
-      onSurfaceVariant: outlineVariant,
-      outline: borderDark,
+      primaryContainer: primaryContainer,
+      onPrimaryContainer: Colors.white,
+      secondary: neonCyan,
+      onSecondary: void0,
+      secondaryContainer: Color(0xFF123A4A),
+      onSecondaryContainer: secondaryFixed,
+      tertiary: neonMagenta,
+      onTertiary: void0,
+      error: neonRed,
+      onError: Colors.white,
+      errorContainer: errorContainer,
+      surface: void1,
+      onSurface: ink,
+      onSurfaceVariant: inkMuted,
+      surfaceContainerLowest: void0,
+      surfaceContainerLow: surfaceContainerLow,
+      surfaceContainer: surfaceContainer,
+      surfaceContainerHigh: surfaceContainerHigh,
+      surfaceContainerHighest: surfaceContainerHighest,
+      outline: inkDim,
+      outlineVariant: outlineVariant,
     );
+
+    final shape16 =
+        RoundedRectangleBorder(borderRadius: BorderRadius.circular(16));
 
     return ThemeData(
       useMaterial3: true,
+      brightness: Brightness.dark,
       fontFamily: 'BeVietnamPro',
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: surfaceProEditor,
+      scaffoldBackgroundColor: void1,
+      canvasColor: void1,
+      dividerColor: stroke,
+      dividerTheme: const DividerThemeData(color: stroke, thickness: 1),
+      splashColor: neonViolet.withValues(alpha: 0.12),
+      highlightColor: Colors.white.withValues(alpha: 0.04),
       appBarTheme: const AppBarTheme(
-        backgroundColor: surfaceProElevated,
-        foregroundColor: Colors.white,
+        backgroundColor: Colors.transparent,
+        foregroundColor: ink,
         elevation: 0,
+        scrolledUnderElevation: 0,
         centerTitle: false,
+        systemOverlayStyle: overlayStyle,
+      ),
+      cardTheme: CardThemeData(
+        color: panel,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: stroke),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: panel,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+          side: const BorderSide(color: strokeHi),
+        ),
+        titleTextStyle: const TextStyle(
+          fontFamily: 'BeVietnamPro',
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+          color: ink,
+        ),
+        contentTextStyle: const TextStyle(
+          fontFamily: 'BeVietnamPro',
+          fontSize: 14,
+          height: 1.45,
+          color: inkMuted,
+        ),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: panel,
+        modalBackgroundColor: panel,
+        surfaceTintColor: Colors.transparent,
+        showDragHandle: true,
+        dragHandleColor: strokeHi,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: panelTop,
+        contentTextStyle: const TextStyle(
+          fontFamily: 'BeVietnamPro',
+          color: ink,
+          fontWeight: FontWeight.w600,
+        ),
+        behavior: SnackBarBehavior.floating,
+        shape: shape16,
+        insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: surfaceContainerLow,
+        labelStyle: const TextStyle(color: inkMuted),
+        hintStyle: const TextStyle(color: inkDim),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: stroke),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: stroke),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: neonViolet, width: 1.5),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: primaryContainer,
+          foregroundColor: Colors.white,
+          shape: shape16,
+          textStyle: const TextStyle(
+            fontFamily: 'BeVietnamPro',
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: ink,
+          side: const BorderSide(color: strokeHi),
+          shape: shape16,
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(foregroundColor: primary),
+      ),
+      iconTheme: const IconThemeData(color: ink),
+      listTileTheme: const ListTileThemeData(
+        iconColor: primary,
+        textColor: ink,
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? Colors.white : inkMuted,
+        ),
+        trackColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected)
+              ? neonViolet
+              : surfaceContainerHigh,
+        ),
+        trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (s) => s.contains(WidgetState.selected)
+                ? primaryContainer
+                : surfaceContainerLow,
+          ),
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (s) => s.contains(WidgetState.selected) ? Colors.white : inkMuted,
+          ),
+          side: WidgetStateProperty.all(const BorderSide(color: stroke)),
+        ),
+      ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+        color: neonCyan,
+        linearTrackColor: surfaceContainerHigh,
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: panelHi,
+        shape: shape16,
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: surfaceContainerLow,
+        selectedColor: primaryContainerLight,
+        side: const BorderSide(color: stroke),
+        labelStyle: const TextStyle(color: ink),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+      ),
+      sliderTheme: const SliderThemeData(
+        activeTrackColor: neonViolet,
+        thumbColor: Colors.white,
+        inactiveTrackColor: surfaceContainerHigh,
       ),
       visualDensity: VisualDensity.standard,
     );

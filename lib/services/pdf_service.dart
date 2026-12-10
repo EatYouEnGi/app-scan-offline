@@ -137,9 +137,7 @@ class PdfService {
                 // 1. Lớp văn bản OCR ẩn với phông Unicode Tiếng Việt giúp tìm kiếm và sao chép chính xác dấu.
                 if (ocrBoxes.isNotEmpty &&
                     ocrBoxes.any((b) => b.text.trim().isNotEmpty))
-                  ...ocrBoxes
-                      .where((b) => b.text.trim().isNotEmpty)
-                      .map((box) {
+                  ...ocrBoxes.where((b) => b.text.trim().isNotEmpty).map((box) {
                     final left = box.left * pageWidthPt;
                     final top = box.top * pageHeightPt;
                     final boxH = (box.height * pageHeightPt).clamp(6.0, 48.0);

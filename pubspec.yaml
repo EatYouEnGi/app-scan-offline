@@ -1,7 +1,7 @@
 name: app_scan
 description: Ứng dụng scan tài liệu cá nhân ngoại tuyến cho iOS và Android (Quét AI tự bắt mép giấy, chỉnh góc, bộ lọc, OCR Tiếng Việt/Anh & chữ viết tay, PDF nhiều trang, chia sẻ đa ứng dụng).
 publish_to: 'none'
-version: 1.3.0+4
+version: 2.0.0+5
 
 environment:
   sdk: '>=3.5.0 <4.0.0'
@@ -58,18 +58,18 @@ flutter_launcher_icons:
   image_path: assets/branding/scand_icon.png
   min_sdk_android: 29
   remove_alpha_ios: true
-  background_color_ios: "#0F1B3D"
-  adaptive_icon_background: "#0F1B3D"
+  background_color_ios: "#070A1A"
+  adaptive_icon_background: assets/branding/scand_adaptive_bg.png
   adaptive_icon_foreground: assets/branding/scand_foreground.png
 
 # Native Splash Screen ScanD (hiển thị ngay khi mở app, trước khi Flutter khởi động)
 flutter_native_splash:
-  color: "#0F1B3D"
+  color: "#070A1A"
   image: assets/branding/scand_splash.png
   android_12:
-    color: "#0F1B3D"
+    color: "#070A1A"
     image: assets/branding/scand_splash_android12.png
-    icon_background_color: "#0F1B3D"
+    icon_background_color: "#070A1A"
   ios: true
   android: true
   web: false

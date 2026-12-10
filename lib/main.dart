@@ -1,11 +1,14 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'app.dart';
+import 'theme/stitch_theme.dart';
 import 'state/app_state.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  SystemChrome.setSystemUIOverlayStyle(StitchTheme.overlayStyle);
   final appState = AppState();
   await appState.initialize();
 
@@ -17,4 +20,3 @@ Future<void> main() async {
   };
   runApp(AppScanApp(appState: appState));
 }
-

@@ -8,6 +8,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 import 'package:printing/printing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:uuid/uuid.dart';
 
@@ -69,8 +70,7 @@ class AppState extends ChangeNotifier {
   Stream<String> get documentChanges => _documentChanges.stream;
 
   /// Số trang của tài liệu còn đang chờ OCR nền.
-  int pendingOcrCount(String documentId) =>
-      _ocrPendingByDoc[documentId] ?? 0;
+  int pendingOcrCount(String documentId) => _ocrPendingByDoc[documentId] ?? 0;
   bool isOcrPending(String documentId) => pendingOcrCount(documentId) > 0;
 
   AppState({
@@ -90,6 +90,11 @@ class AppState extends ChangeNotifier {
         benchmarkService = benchmarkService ?? BenchmarkService();
 
   List<ScanDocument> get documents => _documents;
+
+  /// TOÀN BỘ tài liệu (không phụ thuộc ô tìm kiếm / thư mục đang chọn) –
+  /// dùng cho công cụ Gộp / Tách PDF.
+  List<ScanDocument> get allDocuments => _allDocuments;
+  List<ScanDocument> _allDocuments = [];
   List<ScanDocument> get recoverableDrafts => _recoverableDrafts;
   ScanDocument? get activeDraft => _activeDraft;
 
@@ -147,12 +152,45 @@ class AppState extends ChangeNotifier {
     return set.toList();
   }
 
+  static const String _customFoldersKey = 'custom_folders_v1';
+
+  /// Thư mục tự tạo được lưu bền (trước đây chỉ nằm trong RAM nên mất khi mở lại app
+  /// nếu thư mục chưa có tài liệu).
   void addCustomFolder(String folderName) {
     final trimmed = folderName.trim();
     if (trimmed.isEmpty) return;
     _customFolders.add(trimmed);
     _selectedFolder = trimmed;
+    unawaited(_persistCustomFolders());
     refreshLibrary();
+  }
+
+  Future<void> _persistCustomFolders() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(_customFoldersKey, _customFolders.toList());
+    } catch (e) {
+      debugPrint('Persist folders failed: $e');
+    }
+  }
+
+  Future<void> _loadCustomFolders() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _customFolders.addAll(prefs.getStringList(_customFoldersKey) ?? const []);
+    } catch (e) {
+      debugPrint('Load folders failed: $e');
+    }
+  }
+
+  /// Bản nháp 0 trang (app bị tắt ngay khi vừa bắt đầu quét) không có gì để khôi phục.
+  Future<void> _discardEmptyDrafts() async {
+    final drafts = await databaseService.loadDraftDocuments();
+    for (final d in drafts) {
+      if (d.pages.isEmpty) {
+        await databaseService.deleteDocument(d.id);
+      }
+    }
   }
 
   List<String> get availableTags {
@@ -174,6 +212,8 @@ class AppState extends ChangeNotifier {
       if (_biometricLockEnabled) {
         _isLocked = true;
       }
+      await _loadCustomFolders();
+      await _discardEmptyDrafts();
       await refreshLibrary();
       // Tiếp tục OCR cho các trang bị gián đoạn lần trước (chạy nền, trễ nhẹ để mở app mượt).
       Future<void>.delayed(const Duration(seconds: 2), _resumeInterruptedOcr);
@@ -276,9 +316,14 @@ class AppState extends ChangeNotifier {
       tagFilter: _selectedTag,
     );
     final drafts = await databaseService.loadDraftDocuments();
+    final unfiltered = _searchQuery.trim().isEmpty &&
+        _selectedFolder == 'Tất cả tài liệu' &&
+        _selectedTag == null;
+    final all = unfiltered ? docs : await databaseService.loadAllDocuments();
     // Một lần làm mới mới hơn đã bắt đầu -> bỏ kết quả cũ để không nhấp nháy.
     if (token != _libraryRefreshToken) return;
     _documents = docs;
+    _allDocuments = all;
     _recoverableDrafts = drafts;
     notifyListeners();
   }
@@ -305,7 +350,9 @@ class AppState extends ChangeNotifier {
 
   Future<void> setSelectedFolder(String folder) => setFolderFilter(folder);
 
-  Future<ScanDocument> createDocumentFromImages({
+  /// Tạo tài liệu mới từ ảnh. Trả về `null` nếu KHÔNG trang nào xử lý được
+  /// (khi đó bản nháp rỗng bị dọn đi thay vì để lại tài liệu 0 trang trong thư viện).
+  Future<ScanDocument?> createDocumentFromImages({
     required List<String> sourceImagePaths,
     bool alreadyCroppedByAi = false,
     String? customTitle,
@@ -316,6 +363,15 @@ class AppState extends ChangeNotifier {
       sourceImagePaths: sourceImagePaths,
       alreadyCroppedByAi: alreadyCroppedByAi,
     );
+    if (populated.pages.isEmpty) {
+      await deleteDocument(populated);
+      _lastError ??= tr(
+        'Không xử lý được ảnh nào. Vui lòng thử chụp lại.',
+        'No image could be processed. Please try again.',
+      );
+      notifyListeners();
+      return null;
+    }
     return finalizeDocument(populated);
   }
 
@@ -684,9 +740,7 @@ class AppState extends ChangeNotifier {
       processedPath: pageToDelete.processedImagePath,
     );
     final fresh = await databaseService.getDocumentById(doc.id) ?? doc;
-    final remaining = fresh.pages
-        .where((p) => p.id != pageToDelete.id)
-        .toList()
+    final remaining = fresh.pages.where((p) => p.id != pageToDelete.id).toList()
       ..sort((a, b) => a.pageIndex.compareTo(b.pageIndex));
 
     if (remaining.isEmpty) {
@@ -724,6 +778,7 @@ class AppState extends ChangeNotifier {
         processedPath: page.processedImagePath,
       );
     }
+    await storageService.deleteExportedFileIfExists(doc.lastExportedPdfPath);
     await databaseService.deleteDocument(doc.id);
     if (_activeDraft?.id == doc.id) {
       _activeDraft = null;
@@ -754,6 +809,11 @@ class AppState extends ChangeNotifier {
       );
       final savedPath =
           await storageService.saveExportedPdf(latestDoc.title, pdfBytes);
+      // Mỗi lần xuất trước đây đều để lại 1 file PDF trong máy -> dọn bản cũ.
+      if (latestDoc.lastExportedPdfPath != savedPath) {
+        await storageService
+            .deleteExportedFileIfExists(latestDoc.lastExportedPdfPath);
+      }
 
       final updatedDoc = latestDoc.copyWith(
         isDraft: false,
@@ -799,18 +859,15 @@ class AppState extends ChangeNotifier {
         paperSize: paperSize,
         quality: quality,
       );
-      final internalPath =
-          await storageService.saveExportedPdf(latestDoc.title, pdfBytes);
-
       final fileName = '${_safeFileName(latestDoc.title)}.pdf';
-      final userPickedPath = await FilePicker.platform.saveFile(
-        dialogTitle: 'Chọn nơi lưu tệp PDF',
+      // Trả về null khi người dùng HỦY (trước đây vẫn báo "Đã lưu" bằng đường dẫn nội bộ).
+      return await FilePicker.platform.saveFile(
+        dialogTitle: tr('Chọn nơi lưu tệp PDF', 'Choose where to save the PDF'),
         fileName: fileName,
         type: FileType.custom,
         allowedExtensions: const ['pdf'],
         bytes: pdfBytes,
       );
-      return userPickedPath ?? internalPath;
     } finally {
       _setBusy(false, null);
     }
