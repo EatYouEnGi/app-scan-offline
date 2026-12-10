@@ -19,10 +19,25 @@
       "tintColor": "#0F1B3D",
       "category": "utilities",
       "screenshots": [],
-      "versions": [],
+      "versions": [
+        {
+          "version": "1.3.0",
+          "buildVersion": "4",
+          "date": "2026-12-10T06:16:59Z",
+          "localizedDescription": "ci: Publish iOS IPA to GitHub Releases and an AltStore/SideStore source",
+          "downloadURL": "https://github.com/EatYouEnGi/app-scan-offline/releases/download/ios-v1.3.0-b4/ScanD.ipa",
+          "size": 24975886,
+          "minOSVersion": "15.0"
+        }
+      ],
       "appPermissions": {
         "entitlements": [],
-        "privacy": {}
+        "privacy": {
+          "NSCameraUsageDescription": "Ứng dụng sử dụng Camera kết hợp AI trên thiết bị để tự động nhận diện mép tài liệu và quét trang giấy.",
+          "NSFaceIDUsageDescription": "Sử dụng Face ID / Touch ID để bảo vệ kho tài liệu scan cá nhân trên thiết bị.",
+          "NSPhotoLibraryAddUsageDescription": "Ứng dụng cần quyền lưu trang ảnh đã quét vào thư viện khi bạn yêu cầu xuất ảnh.",
+          "NSPhotoLibraryUsageDescription": "Ứng dụng cần quyền chọn ảnh tài liệu từ thư viện để cắt góc, lọc màu và tạo PDF ngoại tuyến."
+        }
       }
     }
   ],
