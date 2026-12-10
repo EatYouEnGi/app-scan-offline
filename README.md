@@ -37,6 +37,16 @@ Mã nguồn hoàn chỉnh triển khai toàn bộ 4 giai đoạn trong [app scan
 
 ---
 
+## Cài ScanD trên iPhone qua AltStore / SideStore (tự cập nhật)
+
+1. Cài **AltStore** (https://altstore.io) hoặc **SideStore** lên iPhone.
+2. Mở AltStore → tab **Browse/Sources** → bấm **+** → dán địa chỉ nguồn:
+   ```
+   https://raw.githubusercontent.com/EatYouEnGi/app-scan-offline/main/altstore/source.json
+   ```
+3. Chọn **ScanD** → **Free/Install**. Mỗi lần đẩy mã lên `main`, CI tự build IPA, tạo GitHub Release và cập nhật nguồn → AltStore báo **Update**.
+4. Với Apple ID miễn phí, AltStore/SideStore tự **gia hạn 7 ngày** qua Wi‑Fi (giữ AltServer chạy trên máy tính, hoặc dùng SideStore không cần máy tính). Cập nhật/gia hạn **không xóa dữ liệu** – đừng xóa app.
+
 ## Cách tự động Build APK Android & iOS IPA
 
 ### Cách 1: Tự động Build cả iOS (`.ipa`) và Android (`.apk`) trên GitHub Actions (Không cần cài Xcode/Android Studio trên máy)

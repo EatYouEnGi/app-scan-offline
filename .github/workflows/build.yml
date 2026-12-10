@@ -134,3 +134,78 @@ jobs:
           name: AppScan-iOS-IPA
           path: build/ios/ipa_out/AppScan-iOS-16Plus.ipa
           retention-days: 30
+
+  # ============================================================================
+  # 3. PHÁT HÀNH LÊN NGUỒN ALTSTORE / SIDESTORE (tự cập nhật trong app AltStore)
+  #    Nguồn: https://raw.githubusercontent.com/EatYouEnGi/app-scan-offline/main/altstore/source.json
+  # ============================================================================
+  publish-altstore:
+    name: Publish IPA to AltStore Source
+    needs: build-ios
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: altstore-publish
+      cancel-in-progress: false
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Download iOS IPA artifact
+        uses: actions/download-artifact@v5
+        with:
+          name: AppScan-iOS-IPA
+          path: dist
+
+      - name: Read app version from IPA
+        id: meta
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import plistlib, re, zipfile
+          z = zipfile.ZipFile('dist/AppScan-iOS-16Plus.ipa')
+          name = next(n for n in z.namelist() if re.fullmatch(r'Payload/[^/]+\.app/Info\.plist', n))
+          info = plistlib.loads(z.read(name))
+          print(f"version={info['CFBundleShortVersionString']}")
+          print(f"build={info['CFBundleVersion']}")
+          PY
+          cp dist/AppScan-iOS-16Plus.ipa dist/ScanD.ipa
+
+      - name: Create / update GitHub Release with IPA
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          TAG="ios-v${{ steps.meta.outputs.version }}-b${{ steps.meta.outputs.build }}"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          NOTES="$(printf '%s' "${COMMIT_MSG:-ScanD build}" | head -n 1)"
+          echo "NOTES=$NOTES" >> "$GITHUB_ENV"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/ScanD.ipa --clobber
+          else
+            gh release create "$TAG" dist/ScanD.ipa \
+              --title "ScanD iOS ${{ steps.meta.outputs.version }} (build ${{ steps.meta.outputs.build }})" \
+              --notes "$NOTES" \
+              --target "$GITHUB_SHA"
+          fi
+
+      - name: Update AltStore source.json & commit
+        run: |
+          python3 scripts/update_altstore_source.py \
+            --ipa dist/ScanD.ipa \
+            --download-url "https://github.com/${{ github.repository }}/releases/download/${TAG}/ScanD.ipa" \
+            --notes "$NOTES" \
+            --source altstore/source.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add altstore/source.json
+          if git diff --cached --quiet; then
+            echo "source.json không đổi"
+            exit 0
+          fi
+          git commit -m "altstore: publish ScanD ${{ steps.meta.outputs.version }} (${{ steps.meta.outputs.build }}) [skip ci]"
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && break
+            sleep 5
+          done

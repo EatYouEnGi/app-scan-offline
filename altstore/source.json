@@ -1,0 +1,30 @@
+{
+  "name": "ScanD",
+  "identifier": "com.appscan.offline.source",
+  "subtitle": "Máy quét tài liệu AI ngoại tuyến – OCR Tiếng Việt",
+  "description": "Nguồn cài đặt chính thức của ScanD cho AltStore / SideStore. Ứng dụng tự cập nhật mỗi khi có bản mới.",
+  "iconURL": "https://raw.githubusercontent.com/EatYouEnGi/app-scan-offline/main/assets/branding/scand_icon_rounded.png",
+  "headerURL": "https://raw.githubusercontent.com/EatYouEnGi/app-scan-offline/main/assets/branding/scand_logo_on_dark.png",
+  "website": "https://github.com/EatYouEnGi/app-scan-offline",
+  "tintColor": "#0F1B3D",
+  "featuredApps": [],
+  "apps": [
+    {
+      "name": "ScanD",
+      "bundleIdentifier": "com.appscan.offline.appScan",
+      "developerName": "ScanD",
+      "subtitle": "Quét tài liệu AI, OCR Tiếng Việt, PDF – 100% ngoại tuyến",
+      "localizedDescription": "ScanD quét tài liệu bằng AI ngay trên máy, không cần Internet:\n\n• Tự bắt mép giấy, làm phẳng và làm nét trang (Magic Color)\n• Nhận dạng chữ (OCR) Tiếng Việt & Tiếng Anh, tìm kiếm toàn văn\n• Xuất PDF nhiều trang có lớp chữ tìm kiếm được, chất lượng in 300 DPI\n• Gộp / tách PDF, ký tên, đóng dấu\n• Khóa ứng dụng bằng Face ID / Touch ID\n\nKhông tài khoản, không máy chủ, không quảng cáo – tài liệu chỉ nằm trên máy của bạn.",
+      "iconURL": "https://raw.githubusercontent.com/EatYouEnGi/app-scan-offline/main/assets/branding/scand_icon_rounded.png",
+      "tintColor": "#0F1B3D",
+      "category": "utilities",
+      "screenshots": [],
+      "versions": [],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {}
+      }
+    }
+  ],
+  "news": []
+}
