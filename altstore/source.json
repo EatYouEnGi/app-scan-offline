@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "2.0.1",
+          "buildVersion": "6",
+          "date": "2026-12-10T11:25:46Z",
+          "localizedDescription": "ui: Compact editor notices, icon-only delete bin, remove duplicated controls",
+          "downloadURL": "https://github.com/EatYouEnGi/app-scan-offline/releases/download/ios-v2.0.1-b6/ScanD.ipa",
+          "size": 29514563,
+          "minOSVersion": "15.0"
+        },
+        {
           "version": "2.0.0",
           "buildVersion": "5",
           "date": "2026-12-10T10:14:58Z",
