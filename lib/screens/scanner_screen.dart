@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../models/scan_models.dart';
 import '../theme/stitch_theme.dart';
+import '../widgets/scan_image.dart';
 
 /// Màn hình Camera AI Quét Tài Liệu Không Khung chuẩn thiết kế Google Stitch
 /// (`2._camera_qu_t_ai_kh_ng_khung/code.html`):
@@ -1131,9 +1132,10 @@ class _ScannerScreenState extends State<ScannerScreen>
                                       child: SizedBox(
                                         width: 54,
                                         height: 70,
-                                        child: Image.file(
-                                          File(p),
-                                          fit: BoxFit.cover,
+                                        child: ScanImage(
+                                          path: p,
+                                          width: 54,
+                                          height: 70,
                                         ),
                                       ),
                                     ),

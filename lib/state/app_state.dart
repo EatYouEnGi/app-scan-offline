@@ -1,5 +1,8 @@
+import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui';
+import 'package:collection/collection.dart';
 import 'package:cunning_document_scanner/cunning_document_scanner.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
@@ -46,6 +49,29 @@ class AppState extends ChangeNotifier {
   String _languageCode = 'vi';
   bool _hasCompletedOnboarding = false;
   bool _isInitialized = false;
+
+  // Tìm kiếm có debounce + chống kết quả cũ ghi đè kết quả mới.
+  Timer? _searchDebounce;
+  int _libraryRefreshToken = 0;
+
+  // Hàng đợi OCR chạy nền: trang được hiển thị ngay sau khi làm nét,
+  // chữ được nhận dạng dần phía sau mà không chặn giao diện.
+  final List<_OcrJob> _ocrQueue = <_OcrJob>[];
+  final Map<String, int> _ocrPendingByDoc = <String, int>{};
+  final Map<String, List<Completer<void>>> _ocrWaiters =
+      <String, List<Completer<void>>>{};
+  bool _ocrWorkerRunning = false;
+  bool _disposed = false;
+  final StreamController<String> _documentChanges =
+      StreamController<String>.broadcast();
+
+  /// Phát id tài liệu mỗi khi dữ liệu của nó thay đổi từ tác vụ nền (VD: OCR xong 1 trang).
+  Stream<String> get documentChanges => _documentChanges.stream;
+
+  /// Số trang của tài liệu còn đang chờ OCR nền.
+  int pendingOcrCount(String documentId) =>
+      _ocrPendingByDoc[documentId] ?? 0;
+  bool isOcrPending(String documentId) => pendingOcrCount(documentId) > 0;
 
   AppState({
     DatabaseService? databaseService,
@@ -149,12 +175,44 @@ class AppState extends ChangeNotifier {
         _isLocked = true;
       }
       await refreshLibrary();
+      // Tiếp tục OCR cho các trang bị gián đoạn lần trước (chạy nền, trễ nhẹ để mở app mượt).
+      Future<void>.delayed(const Duration(seconds: 2), _resumeInterruptedOcr);
     } catch (e) {
       _lastError = e.toString();
     } finally {
       _isInitialized = true;
       _setBusy(false, null);
     }
+  }
+
+  Future<void> _resumeInterruptedOcr() async {
+    if (_disposed) return;
+    try {
+      final docs = await databaseService.loadAllDocuments();
+      for (final doc in docs) {
+        for (final page in doc.pages) {
+          if (page.ocrResult == null) {
+            _enqueueOcr(page);
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint('Resume OCR failed: $e');
+    }
+  }
+
+  @override
+  void notifyListeners() {
+    if (_disposed) return;
+    super.notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _searchDebounce?.cancel();
+    _documentChanges.close();
+    super.dispose();
   }
 
   Future<bool> unlockWithBiometrics() async {
@@ -190,23 +248,54 @@ class AppState extends ChangeNotifier {
       toggleBiometricLock(enabled);
 
   void clearError() {
+    if (_lastError == null) return;
     _lastError = null;
     notifyListeners();
   }
 
+  /// Ghi nhận lỗi bất ngờ (VD: lỗi bất đồng bộ không được bắt) để hiển thị
+  /// thông báo thân thiện thay vì im lặng thất bại.
+  void reportError(Object error) {
+    final raw = error.toString().replaceFirst('Exception: ', '');
+    final msg = raw.length > 160 ? '${raw.substring(0, 160)}…' : raw;
+    _lastError = error is StorageException
+        ? msg
+        : tr('Thao tác chưa hoàn tất: $msg', 'Action not completed: $msg');
+    if (_isLoading) {
+      _isLoading = false;
+      _busyMessage = null;
+    }
+    notifyListeners();
+  }
+
   Future<void> refreshLibrary() async {
-    _documents = await databaseService.searchDocuments(
+    final token = ++_libraryRefreshToken;
+    final docs = await databaseService.searchDocuments(
       query: _searchQuery,
       folderFilter: _selectedFolder,
       tagFilter: _selectedTag,
     );
-    _recoverableDrafts = await databaseService.loadDraftDocuments();
+    final drafts = await databaseService.loadDraftDocuments();
+    // Một lần làm mới mới hơn đã bắt đầu -> bỏ kết quả cũ để không nhấp nháy.
+    if (token != _libraryRefreshToken) return;
+    _documents = docs;
+    _recoverableDrafts = drafts;
     notifyListeners();
   }
 
+  /// Tìm kiếm có debounce 220ms: gõ phím mượt, không truy vấn SQLite mỗi ký tự.
   Future<void> setSearchQuery(String query) async {
     _searchQuery = query;
-    await refreshLibrary();
+    _searchDebounce?.cancel();
+    if (query.trim().isEmpty) {
+      await refreshLibrary();
+      return;
+    }
+    notifyListeners();
+    _searchDebounce = Timer(
+      const Duration(milliseconds: 220),
+      () => refreshLibrary(),
+    );
   }
 
   Future<void> setFolderFilter(String folder) async {
@@ -307,71 +396,118 @@ class AppState extends ChangeNotifier {
     required List<String> sourceImagePaths,
     ScanFilterType defaultFilter = ScanFilterType.magicColor,
     bool alreadyCroppedByAi = false,
-    bool runOcrImmediately = true,
+    bool runOcrImmediately = false,
   }) async {
     var currentDoc =
         await databaseService.getDocumentById(document.id) ?? document;
-    final existingPages = List<ScanPage>.from(currentDoc.pages);
+    final existingPages = List<ScanPage>.from(currentDoc.pages)
+      ..sort((a, b) => a.pageIndex.compareTo(b.pageIndex));
 
-    for (int i = 0; i < sourceImagePaths.length; i++) {
-      _setBusy(
-        true,
-        'Đang xử lý AI trang ${i + 1}/${sourceImagePaths.length} (Làm nét & OCR Tiếng Việt)...',
-      );
-      try {
-        final origPath =
-            await storageService.importOriginalImage(sourceImagePaths[i]);
-        final detectedQuad = alreadyCroppedByAi
-            ? CropQuad.fullPage()
-            : await visionService.detectDocumentCorners(origPath);
-        final pageId = _uuid.v4();
+    final total = sourceImagePaths.length;
+    if (total == 0) return currentDoc;
 
-        // Luôn áp dụng bộ lọc làm trắng nền & tăng nét chuẩn CamScanner (Magic Color)
-        // trừ khi người dùng chủ động đổi sang 'Gốc' sau này.
-        final appliedFilter = defaultFilter;
+    // Xử lý song song 2 trang trên máy đủ mạnh (mỗi trang chạy trên Isolate riêng),
+    // giữ nguyên thứ tự trang khi ghép lại.
+    final workers = math.min(
+      total,
+      Platform.numberOfProcessors >= 6 ? 2 : 1,
+    );
+    final prepared = List<ScanPage?>.filled(total, null);
+    var nextIndex = 0;
+    var completed = 0;
 
-        final processedBytes = await visionService.processPageImage(
-          originalImagePath: origPath,
-          cropQuad: detectedQuad,
-          rotationDegrees: 0,
-          filter: appliedFilter,
-        );
-        final procPath =
-            await storageService.saveProcessedBytes(pageId, processedBytes);
+    _setBusy(
+      true,
+      tr(
+        'Đang làm phẳng & làm nét trang 1/$total...',
+        'Flattening & enhancing page 1/$total...',
+      ),
+    );
 
-        OcrResult? ocr;
-        if (runOcrImmediately) {
-          ocr = await ocrService.recognizePageImage(
-            procPath,
-            enhanceHandwriting: true,
+    Future<void> worker() async {
+      while (true) {
+        final i = nextIndex++;
+        if (i >= total) return;
+        try {
+          final origPath =
+              await storageService.importOriginalImage(sourceImagePaths[i]);
+          final detectedQuad = alreadyCroppedByAi
+              ? CropQuad.fullPage()
+              : await visionService.detectDocumentCorners(origPath);
+          final pageId = _uuid.v4();
+          final processedBytes = await visionService.processPageImage(
+            originalImagePath: origPath,
+            cropQuad: detectedQuad,
+            rotationDegrees: 0,
+            filter: defaultFilter,
+          );
+          final procPath =
+              await storageService.saveProcessedBytes(pageId, processedBytes);
+
+          OcrResult? ocr;
+          if (runOcrImmediately) {
+            ocr = await ocrService.recognizePageImage(
+              procPath,
+              enhanceHandwriting: true,
+            );
+          }
+
+          prepared[i] = ScanPage(
+            id: pageId,
+            documentId: currentDoc.id,
+            pageIndex: 0,
+            originalImagePath: origPath,
+            processedImagePath: procPath,
+            cropQuad: detectedQuad,
+            rotationDegrees: 0,
+            filter: defaultFilter,
+            ocrResult: ocr,
+            updatedAt: DateTime.now(),
+          );
+        } catch (e) {
+          _lastError = tr(
+            'Lỗi khi thêm ảnh thứ ${i + 1}: $e',
+            'Failed to add image ${i + 1}: $e',
           );
         }
-
-        final newPage = ScanPage(
-          id: pageId,
-          documentId: currentDoc.id,
-          pageIndex: existingPages.length,
-          originalImagePath: origPath,
-          processedImagePath: procPath,
-          cropQuad: detectedQuad,
-          rotationDegrees: 0,
-          filter: appliedFilter,
-          ocrResult: ocr,
-          updatedAt: DateTime.now(),
-        );
-
-        existingPages.add(newPage);
-        currentDoc = currentDoc.copyWith(
-          pages: List<ScanPage>.from(existingPages),
-          updatedAt: DateTime.now(),
-        );
-        await databaseService.upsertDocument(currentDoc);
-      } catch (e) {
-        _lastError = 'Lỗi khi thêm ảnh thứ ${i + 1}: $e';
+        completed++;
+        if (completed < total) {
+          _setBusy(
+            true,
+            tr(
+              'Đang làm phẳng & làm nét trang ${completed + 1}/$total...',
+              'Flattening & enhancing page ${completed + 1}/$total...',
+            ),
+          );
+        }
       }
     }
 
-    _setBusy(false, null);
+    try {
+      await Future.wait(List.generate(workers, (_) => worker()));
+
+      final newPages = <ScanPage>[];
+      for (final page in prepared) {
+        if (page == null) continue;
+        newPages.add(page.copyWith(
+          pageIndex: existingPages.length + newPages.length,
+        ));
+      }
+      currentDoc = currentDoc.copyWith(
+        pages: [...existingPages, ...newPages],
+        updatedAt: DateTime.now(),
+      );
+      await databaseService.upsertDocument(currentDoc);
+
+      if (!runOcrImmediately) {
+        for (final page in newPages) {
+          _enqueueOcr(page);
+        }
+      }
+    } finally {
+      _setBusy(false, null);
+    }
+
     if (_activeDraft?.id == currentDoc.id) {
       _activeDraft = currentDoc;
     }
@@ -407,25 +543,20 @@ class AppState extends ChangeNotifier {
           await storageService.saveProcessedBytes(page.id, processedBytes);
       await storageService.deleteProcessedFileIfExists(oldProcessed);
 
-      OcrResult? updatedOcr = page.ocrResult;
-      if (rerunOcr) {
-        updatedOcr = await ocrService.recognizePageImage(
-          newProcessedPath,
-          enhanceHandwriting: true,
-        );
-      }
-
       final updatedPage = page.copyWith(
         processedImagePath: newProcessedPath,
         cropQuad: newQuad,
         rotationDegrees: newRotation,
         filter: newFilter,
-        ocrResult: updatedOcr,
         annotations: newAnnotations,
         updatedAt: DateTime.now(),
       );
 
       await databaseService.upsertPage(updatedPage);
+      // OCR lại chạy nền -> nút Áp dụng phản hồi gần như tức thì.
+      if (rerunOcr) {
+        _enqueueOcr(updatedPage, force: true);
+      }
       await refreshLibrary();
       return updatedPage;
     } finally {
@@ -497,10 +628,6 @@ class AppState extends ChangeNotifier {
       );
       final newProcPath =
           await storageService.saveProcessedBytes(oldPage.id, processedBytes);
-      final ocr = await ocrService.recognizePageImage(
-        newProcPath,
-        enhanceHandwriting: true,
-      );
 
       await storageService.deletePageFiles(
         originalPath: oldPage.originalImagePath,
@@ -512,10 +639,10 @@ class AppState extends ChangeNotifier {
         processedImagePath: newProcPath,
         cropQuad: detectedQuad,
         rotationDegrees: 0,
-        ocrResult: ocr,
         updatedAt: DateTime.now(),
       );
       await databaseService.upsertPage(replaced);
+      _enqueueOcr(replaced, force: true);
       await refreshLibrary();
       return replaced;
     } finally {
@@ -528,13 +655,15 @@ class AppState extends ChangeNotifier {
     int oldIndex,
     int newIndex,
   ) async {
-    final pages = List<ScanPage>.from(doc.pages)
+    final fresh = await databaseService.getDocumentById(doc.id) ?? doc;
+    final pages = List<ScanPage>.from(fresh.pages)
       ..sort((a, b) => a.pageIndex.compareTo(b.pageIndex));
+    if (oldIndex < 0 || oldIndex >= pages.length) return fresh;
     if (oldIndex < newIndex) {
       newIndex -= 1;
     }
     final moved = pages.removeAt(oldIndex);
-    pages.insert(newIndex, moved);
+    pages.insert(newIndex.clamp(0, pages.length), moved);
 
     final reindexed = <ScanPage>[];
     for (int i = 0; i < pages.length; i++) {
@@ -554,11 +683,14 @@ class AppState extends ChangeNotifier {
       originalPath: pageToDelete.originalImagePath,
       processedPath: pageToDelete.processedImagePath,
     );
-    final remaining = doc.pages.where((p) => p.id != pageToDelete.id).toList()
+    final fresh = await databaseService.getDocumentById(doc.id) ?? doc;
+    final remaining = fresh.pages
+        .where((p) => p.id != pageToDelete.id)
+        .toList()
       ..sort((a, b) => a.pageIndex.compareTo(b.pageIndex));
 
     if (remaining.isEmpty) {
-      await deleteDocument(doc);
+      await deleteDocument(fresh);
       return null;
     }
 
@@ -612,6 +744,7 @@ class AppState extends ChangeNotifier {
   }) async {
     _setBusy(true, 'Đang tạo tệp PDF nhiều trang chuẩn Tiếng Việt...');
     try {
+      await _waitForPendingOcr(document.id);
       final latestDoc =
           await databaseService.getDocumentById(document.id) ?? document;
       final pdfBytes = await pdfService.buildSearchablePdf(
@@ -658,6 +791,7 @@ class AppState extends ChangeNotifier {
   }) async {
     _setBusy(true, 'Đang chuẩn bị tệp PDF để lưu vào thiết bị...');
     try {
+      await _waitForPendingOcr(document.id);
       final latestDoc =
           await databaseService.getDocumentById(document.id) ?? document;
       final pdfBytes = await pdfService.buildSearchablePdf(
@@ -688,6 +822,14 @@ class AppState extends ChangeNotifier {
     PaperSizePreset paperSize = PaperSizePreset.a4,
     PdfQualityPreset quality = PdfQualityPreset.high,
   }) async {
+    if (isOcrPending(document.id)) {
+      _setBusy(true, tr('Đang hoàn tất OCR...', 'Finishing OCR...'));
+      try {
+        await _waitForPendingOcr(document.id);
+      } finally {
+        _setBusy(false, null);
+      }
+    }
     final latestDoc =
         await databaseService.getDocumentById(document.id) ?? document;
     await Printing.layoutPdf(
@@ -761,15 +903,11 @@ class AppState extends ChangeNotifier {
       for (int i = 0; i < pagePngs.length; i++) {
         _setBusy(
           true,
-          'Đang nhập & OCR trang PDF ${i + 1}/${pagePngs.length}...',
+          'Đang nhập trang PDF ${i + 1}/${pagePngs.length}...',
         );
         final origPath =
             await storageService.saveOriginalBytes(pagePngs[i], ext: '.png');
         final pageId = _uuid.v4();
-        OcrResult? ocr;
-        if (runOcr) {
-          ocr = await ocrService.recognizePageImage(origPath);
-        }
         pages.add(
           ScanPage(
             id: pageId,
@@ -780,7 +918,13 @@ class AppState extends ChangeNotifier {
             cropQuad: CropQuad.fullPage(),
             rotationDegrees: 0,
             filter: ScanFilterType.original,
-            ocrResult: ocr,
+            ocrResult: runOcr
+                ? null
+                : OcrResult(
+                    fullText: '',
+                    boxes: const [],
+                    recognizedAt: DateTime.now(),
+                  ),
             updatedAt: DateTime.now(),
           ),
         );
@@ -797,6 +941,11 @@ class AppState extends ChangeNotifier {
         pages: pages,
       );
       await databaseService.upsertDocument(importedDoc);
+      if (runOcr) {
+        for (final page in pages) {
+          _enqueueOcr(page);
+        }
+      }
       await refreshLibrary();
       return importedDoc;
     } finally {
@@ -931,8 +1080,124 @@ class AppState extends ChangeNotifier {
   }
 
   void _setBusy(bool value, String? message) {
+    if (_isLoading == value && _busyMessage == message) return;
     _isLoading = value;
     _busyMessage = message;
     notifyListeners();
   }
+
+  // ===========================================================================
+  // OCR NỀN (BACKGROUND OCR QUEUE)
+  // ===========================================================================
+
+  void _enqueueOcr(ScanPage page, {bool force = false}) {
+    if (_disposed) return;
+    // Bỏ job cũ của cùng trang (ảnh đã thay đổi) để không OCR thừa.
+    for (int i = _ocrQueue.length - 1; i >= 0; i--) {
+      if (_ocrQueue[i].pageId == page.id) {
+        final removed = _ocrQueue.removeAt(i);
+        _decrementPendingOcr(removed.documentId, notify: false);
+      }
+    }
+    _ocrQueue.add(
+      _OcrJob(
+        documentId: page.documentId,
+        pageId: page.id,
+        imagePath: page.displayImagePath,
+        force: force,
+      ),
+    );
+    _ocrPendingByDoc[page.documentId] =
+        (_ocrPendingByDoc[page.documentId] ?? 0) + 1;
+    notifyListeners();
+    unawaited(_runOcrWorker());
+  }
+
+  Future<void> _runOcrWorker() async {
+    if (_ocrWorkerRunning) return;
+    _ocrWorkerRunning = true;
+    try {
+      while (_ocrQueue.isNotEmpty && !_disposed) {
+        final job = _ocrQueue.removeAt(0);
+        try {
+          await _processOcrJob(job);
+        } catch (e) {
+          debugPrint('Background OCR failed for ${job.pageId}: $e');
+        } finally {
+          _decrementPendingOcr(job.documentId);
+        }
+      }
+    } finally {
+      _ocrWorkerRunning = false;
+    }
+  }
+
+  Future<void> _processOcrJob(_OcrJob job) async {
+    final before = await _loadPage(job.documentId, job.pageId);
+    if (before == null || before.displayImagePath != job.imagePath) return;
+    if (!job.force && before.ocrResult != null) return;
+
+    final ocr = await ocrService.recognizePageImage(
+      job.imagePath,
+      enhanceHandwriting: true,
+    );
+
+    // Đọc lại ngay trước khi ghi: tránh ghi đè chỉnh sửa người dùng làm trong lúc OCR.
+    final latest = await _loadPage(job.documentId, job.pageId);
+    if (latest == null || latest.displayImagePath != job.imagePath) return;
+    if (latest.ocrResult?.recognizedAt != before.ocrResult?.recognizedAt) {
+      return;
+    }
+    await databaseService.upsertPage(latest.copyWith(ocrResult: ocr));
+    if (!_documentChanges.isClosed) {
+      _documentChanges.add(job.documentId);
+    }
+    await refreshLibrary();
+  }
+
+  Future<ScanPage?> _loadPage(String documentId, String pageId) async {
+    final doc = await databaseService.getDocumentById(documentId);
+    return doc?.pages.firstWhereOrNull((p) => p.id == pageId);
+  }
+
+  void _decrementPendingOcr(String documentId, {bool notify = true}) {
+    final left = (_ocrPendingByDoc[documentId] ?? 1) - 1;
+    if (left <= 0) {
+      _ocrPendingByDoc.remove(documentId);
+      final waiters = _ocrWaiters.remove(documentId) ?? const [];
+      for (final c in waiters) {
+        if (!c.isCompleted) c.complete();
+      }
+    } else {
+      _ocrPendingByDoc[documentId] = left;
+    }
+    if (notify) notifyListeners();
+  }
+
+  /// Chờ OCR nền của tài liệu xong (dùng trước khi xuất PDF để có lớp chữ tìm kiếm được).
+  Future<void> _waitForPendingOcr(String documentId) async {
+    if (!isOcrPending(documentId)) return;
+    _busyMessage = tr(
+      'Đang hoàn tất nhận dạng chữ (OCR) trước khi xuất...',
+      'Finishing text recognition (OCR) before export...',
+    );
+    notifyListeners();
+    final c = Completer<void>();
+    _ocrWaiters.putIfAbsent(documentId, () => <Completer<void>>[]).add(c);
+    await c.future.timeout(const Duration(minutes: 3), onTimeout: () {});
+  }
+}
+
+class _OcrJob {
+  final String documentId;
+  final String pageId;
+  final String imagePath;
+  final bool force;
+
+  const _OcrJob({
+    required this.documentId,
+    required this.pageId,
+    required this.imagePath,
+    required this.force,
+  });
 }

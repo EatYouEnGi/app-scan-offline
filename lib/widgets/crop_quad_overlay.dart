@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import '../models/scan_models.dart';
+import 'scan_image.dart';
 
 /// Lớp phủ tương tác 4 góc cắt phối cảnh (Perspective Quad Cropper - Stitch Screen 5):
 /// - Cho phép kéo từng góc độc lập với lưới phối cảnh 1/3 (rule-of-thirds).
@@ -198,9 +199,11 @@ class _CropQuadOverlayState extends State<CropQuadOverlay> {
                         child: SizedBox(
                           width: canvasWidth * zoom,
                           height: canvasHeight * zoom,
-                          child: Image.file(
-                            imgFile,
+                          child: ScanImage(
+                            path: imgFile.path,
                             fit: BoxFit.fill,
+                            decodeWidth: ScanImage.editorDecodeWidth,
+                            fadeIn: false,
                           ),
                         ),
                       ),

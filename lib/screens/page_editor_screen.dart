@@ -8,6 +8,7 @@ import '../state/app_state.dart';
 import '../theme/stitch_theme.dart';
 import '../widgets/crop_quad_overlay.dart';
 import '../widgets/signature_pad_dialog.dart';
+import '../widgets/scan_image.dart';
 
 /// Màn hình chỉnh sửa không phá hủy (non-destructive) một trang tài liệu (Stitch Screen 5):
 /// - Nền Studio Dark (`#14171A`) kèm lưới chấm bi kỹ thuật (`#101316`).
@@ -137,8 +138,8 @@ class _PageEditorScreenState extends State<PageEditorScreen> {
           SnackBar(
             content: Text(
               _tr(
-                'Đã cập nhật trang & nhận dạng lại AI OCR (Ảnh gốc được giữ nguyên).',
-                'Page updated & AI OCR re-evaluated (Original image preserved).',
+                'Đã cập nhật trang (ảnh gốc được giữ nguyên). AI đang đọc lại chữ ở nền.',
+                'Page updated (original preserved). AI is re-reading text in background.',
               ),
             ),
             duration: const Duration(seconds: 2),
@@ -726,9 +727,11 @@ class _PageEditorScreenState extends State<PageEditorScreen> {
                   children: [
                     ClipRRect(
                       borderRadius: BorderRadius.circular(8),
-                      child: Image.file(
-                        origFile,
+                      child: ScanImage(
+                        path: _page.originalImagePath,
                         fit: BoxFit.fill,
+                        decodeWidth: ScanImage.editorDecodeWidth,
+                        fadeIn: false,
                       ),
                     ),
                     CropQuadOverlay(
@@ -797,10 +800,10 @@ class _PageEditorScreenState extends State<PageEditorScreen> {
           alignment: Alignment.center,
           children: [
             Positioned.fill(
-              child: Image.file(
-                displayFile,
-                key: ValueKey(_page.displayImagePath),
+              child: ScanImage(
+                path: _page.displayImagePath,
                 fit: BoxFit.contain,
+                decodeWidth: ScanImage.editorDecodeWidth,
               ),
             ),
 

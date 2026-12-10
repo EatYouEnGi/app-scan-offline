@@ -11,6 +11,16 @@ Mã nguồn hoàn chỉnh triển khai toàn bộ 4 giai đoạn trong [app scan
 
 ---
 
+## Có gì mới ở bản 1.3.0 (mượt hơn)
+
+- **OCR chạy nền**: sau khi quét, trang hiện ra ngay; AI đọc chữ dần phía sau (có dải trạng thái "còn N trang"). Xuất PDF tự chờ OCR xong để giữ lớp chữ tìm kiếm được.
+- **Xử lý ảnh song song**: máy ≥ 6 nhân làm phẳng/làm nét 2 trang cùng lúc, giữ đúng thứ tự trang.
+- **Ảnh thu nhỏ nhẹ**: thumbnail & ảnh chỉnh sửa giải mã đúng kích thước hiển thị (không decode ảnh 12MP cho ô 60px) → cuộn danh sách mượt, ít tốn RAM.
+- **Giảm dựng lại giao diện**: gốc ứng dụng chỉ dựng lại khi đổi ngôn ngữ; tìm kiếm có debounce 220ms và bỏ kết quả cũ.
+- **Trải nghiệm**: kéo thả trang không bị giật về chỗ cũ, xác nhận trước khi xóa trang/tài liệu, chặn bấm đúp nút quét, lớp "Đang xử lý" hiện mờ dần, splash nhanh hơn cho người dùng quay lại, mọi lỗi bất ngờ hiện thông báo thay vì im lặng.
+
+---
+
 ## Cấu trúc thư mục chính
 
 - [`pubspec.yaml`](file:///f:/AI%20Code%20Productions/App%20Scan/pubspec.yaml): Khai báo dependencies Flutter.

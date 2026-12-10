@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
@@ -10,6 +9,10 @@ import 'document_detail_screen.dart';
 import 'onboarding_screen.dart';
 import 'pdf_tools_screen.dart';
 import 'scanner_screen.dart';
+import '../widgets/scan_image.dart';
+import '../widgets/busy_fade.dart';
+import 'package:flutter/services.dart';
+import '../models/scan_models.dart';
 
 /// Màn hình chính (Thư viện tài liệu) được tối ưu theo bản thiết kế Google Stitch
 /// (`1._th_vi_n_t_i_li_u_home/code.html`):
@@ -61,7 +64,21 @@ class _LibraryScreenState extends State<LibraryScreen> {
     super.dispose();
   }
 
+  bool _scanInProgress = false;
+
+  /// Chặn chạm đúp làm mở trình quét 2 lần.
   Future<void> _startAiScan() async {
+    if (_scanInProgress) return;
+    _scanInProgress = true;
+    HapticFeedback.lightImpact();
+    try {
+      await _runAiScanFlow();
+    } finally {
+      _scanInProgress = false;
+    }
+  }
+
+  Future<void> _runAiScanFlow() async {
     List<String>? capturedPaths =
         await widget.appState.launchNativeAiScanner(maxPages: 24);
     bool usedBuiltInFallback = false;
@@ -112,6 +129,41 @@ class _LibraryScreenState extends State<LibraryScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _confirmDeleteDocument(ScanDocument doc) async {
+    HapticFeedback.selectionClick();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: StitchTheme.surfaceWhite,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: Text(
+          _tr('Xóa tài liệu?', 'Delete document?'),
+          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
+        ),
+        content: Text(
+          _tr(
+            '"${doc.title}" (${doc.pageCount} trang) sẽ bị xóa vĩnh viễn khỏi máy. Không thể hoàn tác.',
+            '"${doc.title}" (${doc.pageCount} pages) will be permanently deleted from this device. This cannot be undone.',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(_tr('Hủy', 'Cancel')),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: StitchTheme.error),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(_tr('Xóa', 'Delete')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await widget.appState.deleteDocument(doc);
+    }
   }
 
   void _openPdfTools() {
@@ -381,8 +433,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   ],
                 ),
               ),
-              if (widget.appState.isLoading)
-                Container(
+              BusyFade(
+                visible: widget.appState.isLoading,
+                child: Container(
                   color: StitchTheme.surfaceProBase.withValues(alpha: 0.55),
                   alignment: Alignment.center,
                   child: Card(
@@ -413,6 +466,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                     ),
                   ),
                 ),
+              ),
             ],
           ),
           bottomNavigationBar: _buildStitchBottomDockBar(),
@@ -1182,8 +1236,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
         final doc = docs[index - 1];
         final firstPage = doc.pages.isNotEmpty ? doc.pages.first : null;
-        final thumbFile =
-            firstPage != null ? File(firstPage.displayImagePath) : null;
         final matchedSnippet = query.trim().isNotEmpty
             ? DatabaseService.extractMatchingOcrSnippet(doc, query)
             : null;
@@ -1232,19 +1284,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
                       children: [
                         ClipRRect(
                           borderRadius: BorderRadius.circular(8),
-                          child: thumbFile != null && thumbFile.existsSync()
-                              ? Image.file(
-                                  thumbFile,
-                                  key: ValueKey(firstPage!.displayImagePath),
-                                  fit: BoxFit.cover,
-                                )
-                              : Container(
-                                  color: StitchTheme.surfaceContainerLow,
-                                  child: const Icon(
-                                    Icons.description_outlined,
-                                    color: StitchTheme.primary,
-                                  ),
-                                ),
+                          child: ScanImage(
+                            path: firstPage?.displayImagePath,
+                            width: 60,
+                            height: 80,
+                          ),
                         ),
                         Positioned(
                           top: 4,
@@ -1419,7 +1463,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                         iconColor: StitchTheme.statusDangerStamp,
                         bgColor: StitchTheme.surfaceNeutralPill,
                         tooltip: _tr('Xóa tài liệu', 'Delete document'),
-                        onTap: () => widget.appState.deleteDocument(doc),
+                        onTap: () => _confirmDeleteDocument(doc),
                       ),
                     ],
                   ),

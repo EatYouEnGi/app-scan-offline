@@ -36,7 +36,12 @@ class _SplashScreenState extends State<SplashScreen>
   }
 
   Future<void> _waitAndNavigate() async {
-    final minDelay = Future<void>.delayed(const Duration(milliseconds: 1450));
+    // Người dùng quay lại: vào app nhanh; lần đầu: giữ hiệu ứng giới thiệu lâu hơn.
+    final minDelay = Future<void>.delayed(
+      Duration(
+        milliseconds: widget.appState.hasCompletedOnboarding ? 650 : 1200,
+      ),
+    );
     while (!widget.appState.isInitialized) {
       await Future<void>.delayed(const Duration(milliseconds: 60));
     }
@@ -50,7 +55,7 @@ class _SplashScreenState extends State<SplashScreen>
 
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
-        transitionDuration: const Duration(milliseconds: 360),
+        transitionDuration: const Duration(milliseconds: 280),
         pageBuilder: (_, __, ___) => target,
         transitionsBuilder: (_, anim, __, child) {
           return FadeTransition(opacity: anim, child: child);

@@ -49,7 +49,7 @@ jobs:
       - name: Run Acceptance & Benchmark Tests
         run: |
           sudo apt-get update && sudo apt-get install -y libsqlite3-dev
-          flutter test test/scanner_acceptance_test.dart
+          flutter test
 
       - name: Generate Release Keystore & key.properties (Signed APK)
         run: |

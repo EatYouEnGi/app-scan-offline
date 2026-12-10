@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -10,6 +11,8 @@ import '../state/app_state.dart';
 import '../theme/stitch_theme.dart';
 import 'page_editor_screen.dart';
 import 'scanner_screen.dart';
+import '../widgets/scan_image.dart';
+import '../widgets/busy_fade.dart';
 
 /// Màn hình chi tiết tài liệu nhiều trang (Stitch Screens 3, 4 & 6):
 /// - Tab 1 (Các trang): quản lý trang, kéo thả đổi thứ tự, xem trước OCR, nhãn A4/ĐÃ KÝ, Sửa/Lọc, AI OCR, Quét lại, Xóa.
@@ -37,10 +40,27 @@ class _DocumentDetailScreenState extends State<DocumentDetailScreen> {
 
   String _tr(String vi, String en) => widget.appState.tr(vi, en);
 
+  StreamSubscription<String>? _docChangesSub;
+  Timer? _reloadDebounce;
+
   @override
   void initState() {
     super.initState();
     _doc = widget.initialDocument;
+    // Tự làm mới khi OCR nền nhận dạng xong từng trang.
+    _docChangesSub = widget.appState.documentChanges.listen((docId) {
+      if (docId != _doc.id) return;
+      _reloadDebounce?.cancel();
+      _reloadDebounce =
+          Timer(const Duration(milliseconds: 150), () => _reloadDoc());
+    });
+  }
+
+  @override
+  void dispose() {
+    _docChangesSub?.cancel();
+    _reloadDebounce?.cancel();
+    super.dispose();
   }
 
   Future<void> _reloadDoc() async {
@@ -897,6 +917,7 @@ class _DocumentDetailScreenState extends State<DocumentDetailScreen> {
           children: [
             _buildStitchHeader(),
             _buildSegmentedTabBar(),
+            _buildBackgroundOcrIndicator(),
             Expanded(
               child: ListenableBuilder(
                 listenable: widget.appState,
@@ -910,8 +931,9 @@ class _DocumentDetailScreenState extends State<DocumentDetailScreen> {
                           _buildOcrFullTextTab(),
                         ],
                       ),
-                      if (widget.appState.isLoading)
-                        Container(
+                      BusyFade(
+                        visible: widget.appState.isLoading,
+                        child: Container(
                           color: Colors.black45,
                           alignment: Alignment.center,
                           child: Card(
@@ -928,7 +950,7 @@ class _DocumentDetailScreenState extends State<DocumentDetailScreen> {
                                   const SizedBox(height: 14),
                                   Text(
                                     widget.appState.busyMessage ??
-                                        'Đang xử lý...',
+                                        _tr('Đang xử lý...', 'Processing...'),
                                     textAlign: TextAlign.center,
                                   ),
                                 ],
@@ -936,6 +958,7 @@ class _DocumentDetailScreenState extends State<DocumentDetailScreen> {
                             ),
                           ),
                         ),
+                      ),
                     ],
                   );
                 },
@@ -945,6 +968,90 @@ class _DocumentDetailScreenState extends State<DocumentDetailScreen> {
         ),
       ),
       bottomNavigationBar: _buildBottomWorkspaceBar(),
+    );
+  }
+
+  Future<bool> _confirmDeletePage(ScanPage page) async {
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: StitchTheme.surfaceWhite,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: Text(
+          _tr('Xóa trang ${page.pageIndex + 1}?', 'Delete page ${page.pageIndex + 1}?'),
+          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
+        ),
+        content: Text(
+          _doc.pages.length <= 1
+              ? _tr(
+                  'Đây là trang cuối cùng – tài liệu cũng sẽ bị xóa. Không thể hoàn tác.',
+                  'This is the last page – the document will be deleted too. This cannot be undone.',
+                )
+              : _tr(
+                  'Ảnh gốc và ảnh đã xử lý của trang này sẽ bị xóa vĩnh viễn.',
+                  'The original and processed images of this page will be permanently deleted.',
+                ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(_tr('Hủy', 'Cancel')),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: StitchTheme.error),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(_tr('Xóa', 'Delete')),
+          ),
+        ],
+      ),
+    );
+    return result ?? false;
+  }
+
+  /// Dải trạng thái mảnh hiển thị khi AI OCR đang nhận dạng chữ ở chế độ nền.
+  Widget _buildBackgroundOcrIndicator() {
+    return ListenableBuilder(
+      listenable: widget.appState,
+      builder: (context, _) {
+        final pending = widget.appState.pendingOcrCount(_doc.id);
+        return AnimatedSize(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          child: pending == 0
+              ? const SizedBox(width: double.infinity)
+              : Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
+                  child: Row(
+                    children: [
+                      const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: StitchTheme.primary,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          _tr(
+                            'AI đang đọc chữ nền – còn $pending trang (bạn vẫn thao tác bình thường)',
+                            'AI reading text in background – $pending page(s) left (keep working)',
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: StitchTheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+        );
+      },
     );
   }
 
@@ -1396,7 +1503,21 @@ class _DocumentDetailScreenState extends State<DocumentDetailScreen> {
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
             itemCount: sortedPages.length,
             footer: _buildOnDeviceVerificationBanner(),
+            onReorderStart: (_) => HapticFeedback.mediumImpact(),
             onReorder: (oldIndex, newIndex) async {
+              // Cập nhật lạc quan: thẻ trang nằm ngay vị trí mới, không bị giật về chỗ cũ.
+              final local = List<ScanPage>.from(sortedPages);
+              final target = oldIndex < newIndex ? newIndex - 1 : newIndex;
+              final moved = local.removeAt(oldIndex);
+              local.insert(target.clamp(0, local.length), moved);
+              setState(() {
+                _doc = _doc.copyWith(
+                  pages: [
+                    for (int i = 0; i < local.length; i++)
+                      local[i].copyWith(pageIndex: i),
+                  ],
+                );
+              });
               final updated = await widget.appState.reorderPages(
                 _doc,
                 oldIndex,
@@ -1408,7 +1529,6 @@ class _DocumentDetailScreenState extends State<DocumentDetailScreen> {
             },
             itemBuilder: (context, index) {
               final page = sortedPages[index];
-              final imgFile = File(page.displayImagePath);
               final ocrPreview = page.ocrResult?.fullText.trim() ?? '';
               final hasAnnotations = page.annotations.isNotEmpty;
 
@@ -1446,18 +1566,12 @@ class _DocumentDetailScreenState extends State<DocumentDetailScreen> {
                             children: [
                               ClipRRect(
                                 borderRadius: BorderRadius.circular(8),
-                                child: imgFile.existsSync()
-                                    ? Image.file(
-                                        imgFile,
-                                        key: ValueKey(page.displayImagePath),
-                                        fit: BoxFit.cover,
-                                      )
-                                    : Container(
-                                        color: StitchTheme.surfaceContainerLow,
-                                        child: const Icon(
-                                          Icons.broken_image_outlined,
-                                        ),
-                                      ),
+                                child: ScanImage(
+                                  path: page.displayImagePath,
+                                  width: 70,
+                                  height: 95,
+                                  fallbackIcon: Icons.broken_image_outlined,
+                                ),
                               ),
                               Positioned(
                                 bottom: 4,
@@ -1657,6 +1771,10 @@ class _DocumentDetailScreenState extends State<DocumentDetailScreen> {
                                   const Spacer(),
                                   InkWell(
                                     onTap: () async {
+                                      HapticFeedback.selectionClick();
+                                      final confirmed =
+                                          await _confirmDeletePage(page);
+                                      if (!confirmed || !mounted) return;
                                       final updatedDoc = await widget.appState
                                           .deletePage(_doc, page);
                                       if (!mounted) return;
