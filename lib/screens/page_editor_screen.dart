@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -46,6 +47,24 @@ class _PageEditorScreenState extends State<PageEditorScreen> {
   // Trạng thái kéo thả Chữ ký / Con dấu vào thùng rác để xóa
   int? _draggingAnnotationIndex;
   bool _isHoveringTrash = false;
+
+  // Thông báo nhỏ nổi ở đầu khung ảnh – thay cho SnackBar (che thanh công cụ).
+  String? _notice;
+  Timer? _noticeTimer;
+
+  void _showNotice(String msg, {int ms = 1800}) {
+    _noticeTimer?.cancel();
+    setState(() => _notice = msg);
+    _noticeTimer = Timer(Duration(milliseconds: ms), () {
+      if (mounted) setState(() => _notice = null);
+    });
+  }
+
+  @override
+  void dispose() {
+    _noticeTimer?.cancel();
+    super.dispose();
+  }
 
   String _tr(String vi, String en) => widget.appState.tr(vi, en);
 
@@ -103,16 +122,10 @@ class _PageEditorScreenState extends State<PageEditorScreen> {
 
   Future<void> _applyChanges({bool closeAfterSave = false}) async {
     if (!_editingQuad.isValidQuad) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            _tr(
-              'Vùng chọn 4 góc bị tự cắt hoặc quá nhỏ. Vui lòng chỉnh lại 4 góc.',
-              'The 4-corner selection is self-intersecting or too small. Please adjust the 4 corners.',
-            ),
-          ),
-        ),
-      );
+      _showNotice(_tr(
+        'Vùng chọn 4 góc bị tự cắt hoặc quá nhỏ. Vui lòng chỉnh lại 4 góc.',
+        'The 4-corner selection is self-intersecting or too small. Please adjust the 4 corners.',
+      ));
       return;
     }
 
@@ -134,17 +147,10 @@ class _PageEditorScreenState extends State<PageEditorScreen> {
       if (closeAfterSave) {
         Navigator.of(context).pop(updated);
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              _tr(
-                'Đã cập nhật trang (ảnh gốc được giữ nguyên). AI đang đọc lại chữ ở nền.',
-                'Page updated (original preserved). AI is re-reading text in background.',
-              ),
-            ),
-            duration: const Duration(seconds: 2),
-          ),
-        );
+        _showNotice(_tr(
+          'Đã cập nhật trang (ảnh gốc được giữ nguyên). AI đang đọc lại chữ ở nền.',
+          'Page updated (original preserved). AI is re-reading text in background.',
+        ));
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);
@@ -174,6 +180,10 @@ class _PageEditorScreenState extends State<PageEditorScreen> {
       _isCropMode = false;
       _annotations.add(newAnnotation);
     });
+    _showNotice(_tr(
+      'Kéo để di chuyển · kéo xuống thùng rác để xóa',
+      'Drag to move · drop on the bin to delete',
+    ));
   }
 
   Future<void> _openNoteDialog() async {
@@ -257,6 +267,10 @@ class _PageEditorScreenState extends State<PageEditorScreen> {
         ),
       );
     });
+    _showNotice(_tr(
+      'Kéo để di chuyển · kéo xuống thùng rác để xóa',
+      'Drag to move · drop on the bin to delete',
+    ));
   }
 
   void _showOcrSheet() {
@@ -341,16 +355,10 @@ class _PageEditorScreenState extends State<PageEditorScreen> {
                                     Clipboard.setData(
                                       ClipboardData(text: currentText),
                                     );
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          _tr(
-                                            'Đã sao chép văn bản OCR vào bộ nhớ tạm.',
-                                            'Copied OCR text to clipboard.',
-                                          ),
-                                        ),
-                                      ),
-                                    );
+                                    _showNotice(_tr(
+                                      'Đã sao chép văn bản OCR vào bộ nhớ tạm.',
+                                      'Copied OCR text to clipboard.',
+                                    ));
                                   },
                             tooltip: _tr('Sao chép', 'Copy'),
                             icon: const Icon(Icons.copy_rounded, size: 19),
@@ -498,20 +506,6 @@ class _PageEditorScreenState extends State<PageEditorScreen> {
           ],
         ),
         actions: [
-          IconButton(
-            onPressed: _showOcrSheet,
-            style: IconButton.styleFrom(
-              backgroundColor: Colors.white.withValues(alpha: 0.08),
-              minimumSize: const Size(36, 36),
-            ),
-            tooltip: _tr('Văn bản AI OCR', 'AI OCR Text'),
-            icon: const Icon(
-              Icons.auto_awesome_rounded,
-              size: 18,
-              color: Color(0xFF00DAF3),
-            ),
-          ),
-          const SizedBox(width: 8),
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: FilledButton.icon(
@@ -550,8 +544,8 @@ class _PageEditorScreenState extends State<PageEditorScreen> {
       ),
       body: Column(
         children: [
-          // 1. Sub-header Quick Assist Chips Strip
-          _buildQuickAssistStrip(),
+          // Gợi ý cắt (AI bắt mép / toàn trang) chỉ hiện khi đang cắt 4 góc.
+          if (_isCropMode) _buildQuickAssistStrip(),
 
           // 2. Central Studio Dark Workstation Canvas (#101316 + Dot Grid)
           Expanded(
@@ -560,13 +554,55 @@ class _PageEditorScreenState extends State<PageEditorScreen> {
               color: StitchTheme.surfaceProBase,
               child: CustomPaint(
                 painter: _StudioDotGridPainter(),
-                child: Padding(
-                  padding: const EdgeInsets.all(14.0),
-                  child: Center(
-                    child: _isCropMode
-                        ? _buildCropCanvas()
-                        : _buildProcessedPreviewWithAnnotations(),
-                  ),
+                child: Stack(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.all(14.0),
+                      child: Center(
+                        child: _isCropMode
+                            ? _buildCropCanvas()
+                            : _buildProcessedPreviewWithAnnotations(),
+                      ),
+                    ),
+                    Positioned(
+                      top: 8,
+                      left: 24,
+                      right: 24,
+                      child: IgnorePointer(
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 200),
+                          child: _notice == null
+                              ? const SizedBox.shrink()
+                              : Center(
+                                  key: ValueKey(_notice),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 6,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: StitchTheme.panelTop
+                                          .withValues(alpha: 0.94),
+                                      borderRadius: BorderRadius.circular(999),
+                                      border: Border.all(
+                                          color: StitchTheme.strokeHi),
+                                    ),
+                                    child: Text(
+                                      _notice!,
+                                      textAlign: TextAlign.center,
+                                      maxLines: 2,
+                                      style: const TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: StitchTheme.ink,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -607,45 +643,6 @@ class _PageEditorScreenState extends State<PageEditorScreen> {
                   _isCropMode = true;
                 });
               },
-            ),
-            const SizedBox(width: 8),
-            _buildAssistChip(
-              icon: Icons.wb_twilight_rounded,
-              label: _tr('Khử Bóng & Nếp Gấp', 'Remove Shadows'),
-              onTap: () {
-                setState(() => _selectedFilter = ScanFilterType.magicColor);
-                _applyChanges();
-              },
-            ),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.05),
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.1),
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.lock_outline_rounded,
-                    size: 13,
-                    color: Color(0xFF34D399),
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    _tr('Không phá hủy ảnh gốc', 'Non-destructive'),
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w500,
-                      color: StitchTheme.textDarkMuted,
-                    ),
-                  ),
-                ],
-              ),
             ),
           ],
         ),
@@ -849,16 +846,9 @@ class _PageEditorScreenState extends State<PageEditorScreen> {
                         _draggingAnnotationIndex = null;
                         _isHoveringTrash = false;
                       });
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            removedKind == AnnotationKind.signature
-                                ? _tr('Đã xóa chữ ký.', 'Signature deleted.')
-                                : _tr('Đã xóa con dấu.', 'Stamp deleted.'),
-                          ),
-                          duration: const Duration(seconds: 1),
-                        ),
-                      );
+                      _showNotice(removedKind == AnnotationKind.signature
+                          ? _tr('Đã xóa chữ ký.', 'Signature deleted.')
+                          : _tr('Đã xóa con dấu.', 'Stamp deleted.'));
                     } else {
                       setState(() {
                         _draggingAnnotationIndex = null;
@@ -886,63 +876,39 @@ class _PageEditorScreenState extends State<PageEditorScreen> {
               );
             }),
 
-            // Vùng Thùng Rác Xóa (chỉ hiện lên khi đang kéo Chữ ký hoặc Con dấu)
+            // Thùng rác (chỉ icon) – hiện khi đang kéo Chữ ký / Con dấu.
             if (_draggingAnnotationIndex != null)
               Positioned(
-                bottom: 8,
+                bottom: 10,
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 160),
-                  padding: EdgeInsets.symmetric(
-                    horizontal: _isHoveringTrash ? 24 : 18,
-                    vertical: _isHoveringTrash ? 13 : 10,
-                  ),
+                  width: _isHoveringTrash ? 62 : 50,
+                  height: _isHoveringTrash ? 62 : 50,
                   decoration: BoxDecoration(
+                    shape: BoxShape.circle,
                     color: _isHoveringTrash
-                        ? const Color(0xFFDC2626)
-                        : const Color(0xFF1C2126).withValues(alpha: 0.94),
-                    borderRadius: BorderRadius.circular(999),
+                        ? StitchTheme.neonRed
+                        : StitchTheme.panel.withValues(alpha: 0.92),
                     border: Border.all(
-                      color: _isHoveringTrash
-                          ? Colors.white
-                          : const Color(0xFFEF4444).withValues(alpha: 0.75),
-                      width: _isHoveringTrash ? 2.2 : 1.5,
+                      color: StitchTheme.neonRed
+                          .withValues(alpha: _isHoveringTrash ? 1 : 0.7),
+                      width: 1.6,
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: (_isHoveringTrash
-                                ? const Color(0xFFEF4444)
-                                : Colors.black)
-                            .withValues(alpha: 0.45),
-                        blurRadius: _isHoveringTrash ? 20 : 12,
-                        spreadRadius: _isHoveringTrash ? 2 : 0,
+                        color: StitchTheme.neonRed
+                            .withValues(alpha: _isHoveringTrash ? 0.55 : 0.2),
+                        blurRadius: _isHoveringTrash ? 22 : 10,
                       ),
                     ],
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        _isHoveringTrash
-                            ? Icons.delete_forever_rounded
-                            : Icons.delete_outline_rounded,
-                        color: Colors.white,
-                        size: _isHoveringTrash ? 24 : 20,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        _isHoveringTrash
-                            ? _tr('Thả tay để xóa ngay', 'Release to delete')
-                            : _tr(
-                                'Kéo vào thùng rác để xóa',
-                                'Drag here to delete',
-                              ),
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: _isHoveringTrash ? 13 : 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
+                  child: Icon(
+                    _isHoveringTrash
+                        ? Icons.delete_forever_rounded
+                        : Icons.delete_outline_rounded,
+                    color:
+                        _isHoveringTrash ? Colors.white : StitchTheme.neonRed,
+                    size: _isHoveringTrash ? 28 : 23,
                   ),
                 ),
               ),

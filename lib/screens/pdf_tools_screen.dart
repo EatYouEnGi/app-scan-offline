@@ -357,10 +357,6 @@ class _PdfToolsScreenState extends State<PdfToolsScreen> {
                         child: ListView(
                           padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
                           children: [
-                            // 1. Biometric Security Hero Banner (Stitch Screen 7)
-                            _buildBiometricHeroBanner(),
-                            const SizedBox(height: 18),
-
                             // 2. Section Header
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -409,45 +405,6 @@ class _PdfToolsScreenState extends State<PdfToolsScreen> {
 
                             // 6. Card 4: Nén dung lượng & Khổ giấy PDF
                             _buildCompressPdfCard(),
-
-                            const SizedBox(height: 18),
-                            // 7. Bottom Trust Badge
-                            Center(
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 7,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: StitchTheme.surfaceContainerLow,
-                                  borderRadius: BorderRadius.circular(999),
-                                  border: Border.all(
-                                      color: StitchTheme.borderLight),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(
-                                      Icons.offline_bolt_rounded,
-                                      size: 15,
-                                      color: StitchTheme.primaryContainer,
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      _tr(
-                                        '100% Offline Engine • Không tải tài liệu lên đám mây',
-                                        '100% Offline Engine • Zero Cloud Uploads',
-                                      ),
-                                      style: const TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w600,
-                                        color: StitchTheme.textSubtle,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
                           ],
                         ),
                       ),
@@ -501,7 +458,7 @@ class _PdfToolsScreenState extends State<PdfToolsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  _tr('Công Cụ PDF & Bảo Mật', 'PDF Tools & Security'),
+                  _tr('Công cụ PDF', 'PDF Tools'),
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
@@ -532,213 +489,6 @@ class _PdfToolsScreenState extends State<PdfToolsScreen> {
                 ),
               ],
             ),
-          ),
-          InkWell(
-            onTap: () => widget.appState.toggleLanguage(),
-            borderRadius: BorderRadius.circular(999),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: StitchTheme.primaryContainerLight,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                widget.appState.isVi ? '🇻🇳 VI' : '🇬🇧 EN',
-                style: const TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w800,
-                  color: StitchTheme.primary,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildBiometricHeroBanner() {
-    final enabled = widget.appState.biometricLockEnabled;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF1E1B4F), StitchTheme.panel],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: StitchTheme.primary.withValues(alpha: 0.18),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.25),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Container(
-                    width: 46,
-                    height: 46,
-                    decoration: BoxDecoration(
-                      color: StitchTheme.primary,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: const Icon(
-                      Icons.fingerprint_rounded,
-                      color: Colors.white,
-                      size: 26,
-                    ),
-                  ),
-                  Positioned(
-                    bottom: -2,
-                    right: -2,
-                    child: Container(
-                      width: 13,
-                      height: 13,
-                      decoration: BoxDecoration(
-                        color: enabled
-                            ? StitchTheme.statusSuccess
-                            : StitchTheme.statusWarning,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: StitchTheme.panel, width: 2),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            _tr('Kho Tài Liệu An Toàn',
-                                'Biometric Document Vault'),
-                            style: const TextStyle(
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w700,
-                              color: StitchTheme.textMain,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 1.5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: enabled
-                                ? StitchTheme.neonLime.withValues(alpha: 0.15)
-                                : StitchTheme.neonAmber.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Text(
-                            enabled
-                                ? _tr('Đang bật', 'Active')
-                                : _tr('Đang tắt', 'Off'),
-                            style: TextStyle(
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.w700,
-                              color: enabled
-                                  ? StitchTheme.neonLime
-                                  : StitchTheme.neonAmber,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      _tr(
-                        'Yêu cầu xác thực sinh trắc học khi mở ứng dụng hoặc chia sẻ hồ sơ quan trọng.',
-                        'Require Face ID / Fingerprint authentication when opening the app.',
-                      ),
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        height: 1.35,
-                        color: StitchTheme.textSubtle,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Switch(
-                value: enabled,
-                activeColor: StitchTheme.primary,
-                onChanged: (val) async {
-                  await widget.appState.setBiometricLockEnabled(val);
-                  if (mounted) setState(() {});
-                },
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          const Divider(height: 1, color: StitchTheme.stroke),
-          const SizedBox(height: 10),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  const Icon(
-                    Icons.face_retouching_natural_rounded,
-                    size: 15,
-                    color: StitchTheme.primary,
-                  ),
-                  const SizedBox(width: 5),
-                  Text(
-                    '${_tr('Face ID / Vân tay', 'Face ID / Touch ID')}: ${enabled ? _tr('BẬT', 'ON') : _tr('TẮT', 'OFF')}',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: StitchTheme.primary,
-                    ),
-                  ),
-                ],
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: StitchTheme.panelHi,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.enhanced_encryption_rounded,
-                      size: 13,
-                      color: StitchTheme.textSubtle,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      _tr('Lưu trữ cục bộ On-Device', 'On-Device Storage'),
-                      style: const TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w600,
-                        color: StitchTheme.textSubtle,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
           ),
         ],
       ),

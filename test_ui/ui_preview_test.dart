@@ -13,6 +13,7 @@ import 'package:app_scan/models/scan_models.dart';
 import 'package:app_scan/screens/document_detail_screen.dart';
 import 'package:app_scan/screens/library_screen.dart';
 import 'package:app_scan/screens/onboarding_screen.dart';
+import 'package:app_scan/screens/page_editor_screen.dart';
 import 'package:app_scan/screens/pdf_tools_screen.dart';
 import 'package:app_scan/screens/splash_screen.dart';
 import 'package:app_scan/services/database_service.dart';
@@ -143,7 +144,7 @@ void main() {
   testWidgets('settings', (t) async {
     await seed(t);
     await shoot(t, LibraryScreen(appState: app), '03_settings', after: () async {
-      await t.tap(find.byTooltip('Cài đặt').first);
+      await t.tap(find.text('Cài đặt').first);
     });
   });
   testWidgets('detail_pages', (t) async {
@@ -161,7 +162,7 @@ void main() {
     await seed(t);
     final doc = app.documents.first;
     await shoot(t, DocumentDetailScreen(appState: app, initialDocument: doc), '06_export',
-        after: () async => t.tap(find.byTooltip('Xuất & chia sẻ')));
+        after: () async => t.tap(find.text('Xuất').last));
   });
   testWidgets('onboarding', (t) async {
     await seed(t);
@@ -174,5 +175,15 @@ void main() {
   testWidgets('splash', (t) async {
     await seed(t);
     await shoot(t, SplashScreen(appState: app), '09_splash');
+  });
+  testWidgets('editor_notice', (t) async {
+    await seed(t);
+    final page = app.documents.first.pages.first;
+    await shoot(t, PageEditorScreen(appState: app, initialPage: page), '10_editor',
+        after: () async {
+      await t.tap(find.text('Xoay 90°'));
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 900)));
+      await t.pump(const Duration(milliseconds: 100));
+    });
   });
 }

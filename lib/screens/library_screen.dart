@@ -468,11 +468,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
           const SizedBox(width: 10),
           const ScanDWordmark(fontSize: 22),
           const Spacer(),
-          NovaIconButton(
-            icon: Icons.tune_rounded,
-            tooltip: _tr('Cài đặt', 'Settings'),
-            onTap: _openSettingsSheet,
-          ),
         ],
       ),
     );
@@ -534,30 +529,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
                       ? _tr('đang đọc chữ', 'reading text')
                       : _tr('ngoại tuyến', 'offline'),
                   N.neonMagenta,
-                ),
-              ],
-            ),
-            const SizedBox(height: 18),
-            Row(
-              children: [
-                Expanded(
-                  flex: 3,
-                  child: NeonButton(
-                    expand: true,
-                    icon: Icons.document_scanner_rounded,
-                    label: _tr('Quét AI', 'AI Scan'),
-                    onPressed: _startAiScan,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  flex: 2,
-                  child: GhostButton(
-                    expand: true,
-                    icon: Icons.add_photo_alternate_rounded,
-                    label: _tr('Nhập ảnh', 'Import'),
-                    onPressed: _importImagesFromGallery,
-                  ),
                 ),
               ],
             ),

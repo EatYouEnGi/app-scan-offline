@@ -793,13 +793,7 @@ class _DocumentDetailScreenState extends State<DocumentDetailScreen> {
                 _toast(_tr('Đã lưu vào thư viện.', 'Saved to library.'));
               },
             ),
-            const SizedBox(width: 8),
           ],
-          NovaIconButton(
-            icon: Icons.ios_share_rounded,
-            tooltip: _tr('Xuất & chia sẻ', 'Export & share'),
-            onTap: _showExportSheet,
-          ),
         ],
       ),
     );
@@ -1106,12 +1100,6 @@ class _DocumentDetailScreenState extends State<DocumentDetailScreen> {
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    _miniAction(Icons.tune_rounded, _tr('Sửa', 'Edit'),
-                        () => _openPageEditor(page)),
-                    const SizedBox(width: 6),
-                    _miniAction(Icons.auto_awesome_rounded, 'OCR',
-                        () => _rerunOcr(page)),
-                    const SizedBox(width: 6),
                     _miniAction(Icons.replay_rounded, _tr('Chụp lại', 'Retake'),
                         () => _retakePage(page)),
                     const Spacer(),
